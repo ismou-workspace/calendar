@@ -56,6 +56,8 @@ interface CalendarWorkspaceValue {
   open: (dialog: CalendarDialogState) => void;
   /** Opens what an occurrence is: its event, or a birthday. */
   openOccurrence: (occurrence: Occurrence) => void;
+  /** The occurrence whose event (or birthday) is open; none otherwise. */
+  opened: Occurrence | undefined;
 }
 
 const CalendarWorkspaceContext = React.createContext<CalendarWorkspaceValue | undefined>(undefined);
@@ -124,8 +126,11 @@ export function CalendarWorkspace({ children }: { children: React.ReactNode }) {
             ? { kind: 'birthday', occurrence }
             : { kind: 'event', occurrence },
         ),
+      opened:
+        dialog?.kind === 'event' || dialog?.kind === 'birthday' ? dialog.occurrence : undefined,
     };
   }, [
+    dialog,
     calendars.data,
     calendars.error,
     eventProviders,

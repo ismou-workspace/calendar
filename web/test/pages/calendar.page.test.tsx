@@ -1,4 +1,9 @@
-import { PlatformProvider, relayed } from '@ismou-workspace/app-react';
+import {
+  type AssistantRegistry,
+  PlatformProvider,
+  relayed,
+  useAssistantRegistry,
+} from '@ismou-workspace/app-react';
 import {
   CALENDAR_TYPE_ID,
   EVENT_OPERATIONS,
@@ -19,7 +24,7 @@ import {
 import { createQueryClient } from '@ismou-workspace/web-kit';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '../../src/app.router';
@@ -118,6 +123,12 @@ class NoResizeObserver {
   disconnect() {}
 }
 
+/** Keeps the page's assistant registry for the test to read. */
+function AssistantProbe({ holder }: { holder: { registry: AssistantRegistry | null } }) {
+  holder.registry = useAssistantRegistry();
+  return null;
+}
+
 interface RenderOptions {
   /** The calendars the account reaches. */
   calendars?: Entity[];
@@ -187,14 +198,21 @@ function renderApp(
       new Response(null, { status: 204 }),
   });
   const router = createMemoryRouter(appRoutes, { initialEntries: [at] });
+  const holder: { registry: AssistantRegistry | null } = { registry: null };
   render(
     <QueryClientProvider client={createQueryClient()}>
       <PlatformProvider>
+        <AssistantProbe holder={holder} />
         <RouterProvider router={router} />
       </PlatformProvider>
     </QueryClientProvider>,
   );
-  return { fetchMock, router };
+  /** What the page tells the platform's assistant, and runs when it asks. */
+  const assistant = () => {
+    if (!holder.registry) throw new Error('No assistant registry.');
+    return holder.registry;
+  };
+  return { fetchMock, router, assistant };
 }
 
 function requestsTo(fetchMock: ReturnType<typeof stubFetch>, method: string, path: string) {
@@ -412,5 +430,77 @@ describe('the search', () => {
     );
     expect((await screen.findAllByRole('button', { name: /Standup/ })).length).toBeGreaterThan(0);
     expect(screen.queryByText('Every event matching “budget”, at any date.')).toBeNull();
+  });
+});
+
+describe('what the calendar tells the assistant', () => {
+  const refOf = ({ providerId, ownerId, id }: Entity) => ({ providerId, ownerId, id });
+
+  async function renderShown(at?: string) {
+    const app = renderApp(EVERYTHING, at ? { at } : {});
+    const context = () => app.assistant().pageContext('Calendar');
+    await waitFor(() =>
+      expect(context().entities.map((entity) => entity.id)).toEqual(
+        expect.arrayContaining(['standup', 'offsite', 'linus']),
+      ),
+    );
+    return { ...app, context };
+  }
+
+  it('names the view, its days and what they show', async () => {
+    const { context } = await renderShown();
+
+    const page = context();
+    expect(page.title).toBe('June 2026');
+    expect(page.description).toMatch(/^The month view, from 2026-06-01 to 2026-07-12 /);
+    expect(page.description).toContain('Standup');
+    expect(page.description).toContain('Birthday of Linus');
+    expect(page.entities.every((entity) => !entity.selected)).toBe(true);
+    expect(page.actions.map((action) => action.name)).toEqual([
+      'show_date',
+      'switch_view',
+      'open_event',
+    ]);
+  });
+
+  it('shows a date and switches the view, leaving a search', async () => {
+    const { assistant, router } = await renderShown();
+    const query = () => new URLSearchParams(router.state.location.search);
+
+    await act(() => assistant().runAction('switch_view', { view: 'week' }));
+    expect(query().get('view')).toBe('week');
+    await act(() => assistant().runAction('show_date', { date: '2026-12-24' }));
+    expect(query().get('date')).toBe('2026-12-24');
+    expect(query().get('view')).toBe('week');
+    await expect(assistant().runAction('show_date', { date: 'Christmas' })).rejects.toThrow(
+      /Invalid input/,
+    );
+
+    await act(() => router.navigate('/?view=agenda&q=budget'));
+    await act(() => assistant().runAction('show_date', { date: '2026-06-17' }));
+    expect(query().get('q')).toBeNull();
+    expect(query().get('view')).toBe('agenda');
+  });
+
+  it('opens an event shown, as a click does, and says it is open', async () => {
+    const { assistant, context } = await renderShown();
+
+    await expect(assistant().runAction('open_event', refOf(budgetSync))).rejects.toThrow(
+      'This event is not shown',
+    );
+    let output: unknown;
+    await act(async () => {
+      output = await assistant().runAction('open_event', refOf(standup));
+    });
+    expect(output).toMatchObject({ opened: 'Standup' });
+    expect(await screen.findByRole('dialog')).toBeDefined();
+    await waitFor(() =>
+      expect(
+        context()
+          .entities.filter((entity) => entity.selected)
+          .map((entity) => entity.id),
+      ).toEqual(['standup']),
+    );
+    expect(context().description).toContain('Open: "Standup"');
   });
 });

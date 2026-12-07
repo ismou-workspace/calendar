@@ -1,4 +1,9 @@
-import { AppAccountMenu, useHasPermission, useLauncherApps } from '@ismou-workspace/app-react';
+import {
+  AppAccountMenu,
+  AssistantDock,
+  useHasPermission,
+  useLauncherApps,
+} from '@ismou-workspace/app-react';
 import { CALENDAR_TYPE_ID, EVENT_TYPE_ID } from '@ismou-workspace/calendar-contracts';
 import { typePermission } from '@ismou-workspace/contracts';
 import { AppFrame, CalendarAppIcon, SidebarNavNote } from '@ismou-workspace/ui';
@@ -37,6 +42,7 @@ export function CalendarLayout() {
         navigation={<CalendarsNavigation />}
         sidebarFooter={canWrite ? undefined : <ReadOnlyNotice />}
         account={<AppAccountMenu />}
+        assistant={<AssistantDock />}
         layout="panels"
       >
         <Outlet />

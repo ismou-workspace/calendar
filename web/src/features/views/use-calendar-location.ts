@@ -19,7 +19,7 @@ export function useCalendarLocation() {
   // Only the agenda searches.
   const search = view === 'agenda' ? (params.get(CALENDAR_WEB_PARAMS.search) ?? '') : '';
 
-  /** Another view or date; leaving the agenda leaves its search. */
+  /** Another view or date; leaving the agenda, or going to a date, leaves its search. */
   const go = useCallback(
     (next: { view?: CalendarView; date?: Date }) =>
       setParams((current) => {
@@ -27,7 +27,7 @@ export function useCalendarLocation() {
         const nextView = next.view ?? view;
         if (nextView === 'month') query.delete(CALENDAR_WEB_PARAMS.view);
         else query.set(CALENDAR_WEB_PARAMS.view, nextView);
-        if (nextView !== 'agenda') query.delete(CALENDAR_WEB_PARAMS.search);
+        if (nextView !== 'agenda' || next.date) query.delete(CALENDAR_WEB_PARAMS.search);
         if (next.date) query.set(CALENDAR_WEB_PARAMS.date, dateParam(next.date));
         return query;
       }),

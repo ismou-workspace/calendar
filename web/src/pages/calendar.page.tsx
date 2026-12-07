@@ -15,6 +15,7 @@ import {
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { setHours, startOfDay } from 'date-fns';
 import { useMemo } from 'react';
+import { useCalendarAssistant } from '../features/assistant/use-calendar-assistant';
 import {
   BIRTHDAYS_KEY,
   calendarKeyOf,
@@ -23,7 +24,7 @@ import {
 } from '../features/events/occurrences';
 import { useEventList } from '../features/events/use-events';
 import { useCalendarWorkspace } from '../features/layout/calendar-workspace';
-import { SearchAgenda } from '../features/search/search-agenda';
+import { SearchAgenda, useSearchAgenda } from '../features/search/search-agenda';
 import {
   CALENDAR_VIEWS,
   type CalendarView,
@@ -70,9 +71,19 @@ export function CalendarPage() {
       ].sort((left, right) => Date.parse(left.start) - Date.parse(right.start)),
     [events.data, birthdays.occurrences, hidden, range, colorOf],
   );
+  const agenda = useSearchAgenda(searching ? search : '');
+  const title = searching ? t.views.labels.agenda : titleOf(view, date, locale);
+  useCalendarAssistant({
+    title,
+    range,
+    occurrences: searching
+      ? agenda.results &&
+        [...agenda.results.upcoming, ...agenda.results.past].map((result) => result.occurrence)
+      : events.data && shown,
+  });
 
   function renderView() {
-    if (searching) return <SearchAgenda words={search} />;
+    if (searching) return <SearchAgenda agenda={agenda} />;
     if (events.isError && !events.data) {
       return <ErrorAlert title={t.views.loadFailed} error={events.error} />;
     }
@@ -87,7 +98,7 @@ export function CalendarPage() {
       <div className="flex h-full min-h-0 flex-col">
         <div className="shrink-0 px-(--frame-gutter) pt-8 pb-6">
           <PageHeader
-            title={searching ? t.views.labels.agenda : titleOf(view, date, locale)}
+            title={title}
             description={searching ? t.search.results(search.trim()) : undefined}
             actions={
               <>

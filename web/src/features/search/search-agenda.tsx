@@ -22,12 +22,11 @@ function byDay(results: readonly EventResult[]) {
 }
 
 /**
- * The agenda of a search: every event matching `words` at any date, one per series by its
- * occurrence to come (or its last), those to come first, soonest first, then the past ones,
- * latest first.
+ * A search's agenda: every event matching `words` at any date, one per series by its occurrence
+ * to come (or its last), those to come first, soonest first, then the past ones, latest first.
+ * Idle without words.
  */
-export function SearchAgenda({ words }: { words: string }) {
-  const t = useMessages();
+export function useSearchAgenda(words: string) {
   const { colorOf } = useCalendarWorkspace();
   const found = useEventSearch(words);
   const results = useMemo(
@@ -38,6 +37,14 @@ export function SearchAgenda({ words }: { words: string }) {
       }),
     [found.events, found.search, colorOf],
   );
+  return { found, results };
+}
+
+export type SearchAgendaState = ReturnType<typeof useSearchAgenda>;
+
+/** The agenda of a search (`useSearchAgenda`). */
+export function SearchAgenda({ agenda: { found, results } }: { agenda: SearchAgendaState }) {
+  const t = useMessages();
 
   if (found.failed && !results)
     return <ErrorAlert title={t.search.loadFailed} error={found.error} />;
