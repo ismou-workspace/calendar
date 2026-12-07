@@ -6,6 +6,7 @@ import {
   EVENT_OPERATIONS,
   EVENT_TYPE_ID,
   EventListParamsSchema,
+  EventSearchParamsSchema,
   MAX_EVENT_RANGE_DAYS,
   OccurrenceDeletionSchema,
 } from '@ismou-workspace/calendar-contracts';
@@ -27,7 +28,8 @@ export interface CalendarEventProviderOptions {
 
 /**
  * `calendar.event`, as the core reaches it: the owner's events, in its calendars. A list takes
- * a range (`EventListParams`) and returns series whole.
+ * a range (`EventListParams`) or a search at any date (`EventSearchParams`), and returns series
+ * whole.
  */
 export function createCalendarEventProvider({
   appUrl,
@@ -55,9 +57,30 @@ export function createCalendarEventProvider({
 
   return {
     list: async (call, params) => {
+      const { ownerId, within } = call;
+      let scope: EventScope = {};
+      if (within) {
+        scope =
+          within.type === EVENT_TYPE_ID
+            ? { eventId: within.id }
+            : { calendarId: sharedCalendarOf(call) };
+        // A share of something else than a calendar or an event reaches no event.
+        if (scope.eventId === undefined && scope.calendarId === undefined) return [];
+      }
+      if (params.search !== undefined) {
+        const parsed = EventSearchParamsSchema.safeParse(params);
+        if (!parsed.success) {
+          throw new HTTPException(400, {
+            message: 'Expected words to search, 100 characters at most.',
+          });
+        }
+        return service.search(ownerId, parsed.data.search, scope).map(toEntity);
+      }
       const parsed = EventListParamsSchema.safeParse(params);
       if (!parsed.success) {
-        throw new HTTPException(400, { message: 'Expected a range: `from` and `to`.' });
+        throw new HTTPException(400, {
+          message: 'Expected a range (`from` and `to`) or a search.',
+        });
       }
       const range = { from: new Date(parsed.data.from), to: new Date(parsed.data.to) };
       if (range.to.getTime() - range.from.getTime() > MAX_EVENT_RANGE_DAYS * DAY_MS) {
@@ -65,14 +88,6 @@ export function createCalendarEventProvider({
           message: `A range spans ${MAX_EVENT_RANGE_DAYS} days at most.`,
         });
       }
-      const { ownerId, within } = call;
-      if (!within) return service.list(ownerId, range).map(toEntity);
-      const scope: EventScope =
-        within.type === EVENT_TYPE_ID
-          ? { eventId: within.id }
-          : { calendarId: sharedCalendarOf(call) };
-      // A share of something else than a calendar or an event reaches no event.
-      if (scope.eventId === undefined && scope.calendarId === undefined) return [];
       return service.list(ownerId, range, scope).map(toEntity);
     },
     read: async ({ ownerId }, eventId) => toEntity(service.getEvent(ownerId, eventId)),

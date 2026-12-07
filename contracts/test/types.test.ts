@@ -1,6 +1,12 @@
 import { EntityTypeDefinitionSchema, manifestProblems } from '@ismou-workspace/contracts';
 import { describe, expect, it } from 'vitest';
-import { CalendarEventInputSchema, calendarType, eventType } from '../src/index.ts';
+import {
+  CalendarEventInputSchema,
+  calendarType,
+  EventSearchParamsSchema,
+  eventSearchRank,
+  eventType,
+} from '../src/index.ts';
 
 describe('calendar types', () => {
   it('are valid definitions, an event living in a calendar', () => {
@@ -28,5 +34,17 @@ describe('calendar types', () => {
       timeZone: 'Europe/Paris',
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it('ranks an event matching a search by its title first, without case nor accents', () => {
+    const event = { title: 'Réunion budget', location: 'Salle Ada', description: 'Prévoir café' };
+
+    expect(eventSearchRank(event, 'REUNION')).toBe(0);
+    expect(eventSearchRank(event, 'budget réu')).toBe(0);
+    expect(eventSearchRank(event, 'reunion ada')).toBe(1);
+    expect(eventSearchRank(event, 'cafe')).toBe(1);
+    expect(eventSearchRank(event, 'dinner')).toBeUndefined();
+    expect(eventSearchRank({ ...event, location: null, description: null }, 'ada')).toBe(undefined);
+    expect(EventSearchParamsSchema.safeParse({ search: '  ' }).success).toBe(false);
   });
 });

@@ -10,4 +10,6 @@ export const CALENDAR_WEB_PARAMS = {
   view: 'view',
   /** The day shown or around which the view is (`YYYY-MM-DD`); today when absent. */
   date: 'date',
+  /** The agenda lists every event matching these words, at any date, instead of its days. */
+  search: 'q',
 } as const;

@@ -84,6 +84,10 @@ function sameTiming(event: CalendarEvent, fields: CalendarEventFields): boolean 
 export function createCalendarEventRepository(database: CalendarDatabase) {
   const ownedBy = (ownerId: string, ...conditions: (SQL | undefined)[]) =>
     and(eq(calendarEvents.ownerId, ownerId), ...conditions);
+  const inScope = ({ calendarId, eventId }: EventScope) => [
+    calendarId === undefined ? undefined : eq(calendarEvents.calendarId, calendarId),
+    eventId === undefined ? undefined : eq(calendarEvents.id, eventId),
+  ];
 
   return {
     findOwned(ownerId: string, eventId: string): StoredEvent | undefined {
@@ -93,6 +97,17 @@ export function createCalendarEventRepository(database: CalendarDatabase) {
         .where(ownedBy(ownerId, eq(calendarEvents.id, eventId)))
         .get();
       return row && toStored(row);
+    },
+
+    /** The owner's events (series whole) in `scope`, at any date, by start. */
+    listAll(ownerId: string, scope: EventScope = {}): StoredEvent[] {
+      return database
+        .select()
+        .from(calendarEvents)
+        .where(ownedBy(ownerId, ...inScope(scope)))
+        .orderBy(asc(calendarEvents.startsAt))
+        .all()
+        .map(toStored);
     },
 
     /** The owner's events (series whole) that may have an occurrence overlapping the range. */
@@ -107,10 +122,7 @@ export function createCalendarEventRepository(database: CalendarDatabase) {
         .where(
           ownedBy(
             ownerId,
-            scope.calendarId === undefined
-              ? undefined
-              : eq(calendarEvents.calendarId, scope.calendarId),
-            scope.eventId === undefined ? undefined : eq(calendarEvents.id, scope.eventId),
+            ...inScope(scope),
             lt(calendarEvents.startsAt, to),
             or(isNull(calendarEvents.lastEndsAt), gt(calendarEvents.lastEndsAt, from)),
           ),

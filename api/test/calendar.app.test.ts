@@ -198,6 +198,51 @@ describe('events', () => {
     expect(titles(await test.events(ada))).toEqual(['Standup']);
   });
 
+  it('are searched at any date, by title first, without case nor accents', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const home = await test.createCalendar(ada, { name: 'Home', color: 'green' });
+    await test.createEvent(ada, work.id, {
+      ...MEETING,
+      title: 'Budget review',
+      location: 'Salle Réunion',
+      start: '2024-02-01T09:00:00.000Z',
+      end: '2024-02-01T10:00:00.000Z',
+    });
+    await test.createEvent(ada, home.id, {
+      ...MEETING,
+      title: 'Dîner',
+      description: 'Après la réunion',
+      start: '2020-01-01T18:00:00.000Z',
+      end: '2020-01-01T20:00:00.000Z',
+    });
+    await test.createEvent(ada, work.id, {
+      ...MEETING,
+      title: 'Réunion d’équipe',
+      start: '2031-09-01T07:00:00.000Z',
+      end: '2031-09-01T08:00:00.000Z',
+      recurrence: { frequency: 'weekly' },
+    });
+    await test.createEvent(ada, work.id, { ...MEETING, title: 'Lunch' });
+    await test.createEvent(
+      grace,
+      (await test.createCalendar(grace, { name: 'G', color: 'red' })).id,
+      {
+        ...MEETING,
+        title: 'Réunion de Grace',
+      },
+    );
+    const search = (caller: Caller, words: string) =>
+      test.events(caller, { search: words }).then(titles);
+
+    // Its title first, then its place or notes; each by start.
+    expect(await search(ada, 'REUNION')).toEqual(['Réunion d’équipe', 'Dîner', 'Budget review']);
+    expect(await search(ada, 'diner reunion')).toEqual(['Dîner']);
+    expect(await search(ada, 'nothing')).toEqual([]);
+    // Within a calendar shared with Grace: its events only.
+    expect(await search(graceWithin(home.id), 'reunion')).toEqual(['Dîner']);
+  });
+
   it('move between the calendars of their owner', async () => {
     const test = createCalendarTest();
     const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
@@ -275,6 +320,8 @@ describe('events', () => {
       },
     );
     expect(tooLong.status).toBe(400);
+    const emptySearch = await test.call(ada, EVENT_TYPE_ID, 'read', {}, { query: { search: ' ' } });
+    expect(emptySearch.status).toBe(400);
   });
 
   it('lose one occurrence of a series', async () => {

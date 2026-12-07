@@ -8,6 +8,7 @@ import {
   Inline,
   PageHeader,
   Panel,
+  SearchBox,
   SegmentedControl,
   Skeleton,
 } from '@ismou-workspace/ui';
@@ -22,6 +23,7 @@ import {
 } from '../features/events/occurrences';
 import { useEventList } from '../features/events/use-events';
 import { useCalendarWorkspace } from '../features/layout/calendar-workspace';
+import { SearchAgenda } from '../features/search/search-agenda';
 import {
   CALENDAR_VIEWS,
   type CalendarView,
@@ -36,13 +38,15 @@ import { useMessages } from '../translations';
 
 /**
  * The calendar: the events of the shown calendars of every provider, and the birthdays, in the
- * view chosen (month, week, day or agenda), around the date of the URL.
+ * view chosen (month, week, day or agenda), around the date of the URL. The agenda may list
+ * instead every event matching a search, at any date (the search's "See all").
  */
 export function CalendarPage() {
   const t = useMessages();
   const locale = useDateLocale();
   const canWrite = useHasPermission(typePermission(EVENT_TYPE_ID, 'write'));
-  const { view, date, go } = useCalendarLocation();
+  const { view, date, search, go, setSearch } = useCalendarLocation();
+  const searching = view === 'agenda' && search.trim() !== '';
   const viewOptions = CALENDAR_VIEWS.map((option) => ({
     value: option,
     label: t.views.labels[option],
@@ -68,6 +72,7 @@ export function CalendarPage() {
   );
 
   function renderView() {
+    if (searching) return <SearchAgenda words={search} />;
     if (events.isError && !events.data) {
       return <ErrorAlert title={t.views.loadFailed} error={events.error} />;
     }
@@ -82,36 +87,49 @@ export function CalendarPage() {
       <div className="flex h-full min-h-0 flex-col">
         <div className="shrink-0 px-(--frame-gutter) pt-8 pb-6">
           <PageHeader
-            title={titleOf(view, date, locale)}
+            title={searching ? t.views.labels.agenda : titleOf(view, date, locale)}
+            description={searching ? t.search.results(search.trim()) : undefined}
             actions={
               <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => go({ date: startOfDay(new Date()) })}
-                >
-                  {t.views.today}
-                </Button>
-                <Inline gap="xs">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t.common.previous}
-                    title={t.common.previous}
-                    onClick={() => go({ date: stepOf(view, date, -1) })}
-                  >
-                    <CaretLeftIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t.common.next}
-                    title={t.common.next}
-                    onClick={() => go({ date: stepOf(view, date, 1) })}
-                  >
-                    <CaretRightIcon />
-                  </Button>
-                </Inline>
+                {searching ? (
+                  // Clearing the words goes back to the agenda of the coming days.
+                  <SearchBox
+                    value={search}
+                    onValueChange={(words) => setSearch(words, { replace: true })}
+                    label={t.search.label}
+                    placeholder={t.search.placeholder}
+                  />
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => go({ date: startOfDay(new Date()) })}
+                    >
+                      {t.views.today}
+                    </Button>
+                    <Inline gap="xs">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t.common.previous}
+                        title={t.common.previous}
+                        onClick={() => go({ date: stepOf(view, date, -1) })}
+                      >
+                        <CaretLeftIcon />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t.common.next}
+                        title={t.common.next}
+                        onClick={() => go({ date: stepOf(view, date, 1) })}
+                      >
+                        <CaretRightIcon />
+                      </Button>
+                    </Inline>
+                  </>
+                )}
                 <SegmentedControl<CalendarView>
                   label={t.views.view}
                   value={view}

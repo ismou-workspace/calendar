@@ -173,6 +173,57 @@ export function lastEndOf(timing: EventTiming): Date | null {
   return last ? occurrenceAt(timing, last).end : new Date(timing.end);
 }
 
+/** The occurrence a series is found by: the one under way or next, else its last. */
+export interface NearestOccurrence extends OccurrenceTime {
+  /** It has not ended at the moment asked: under way, or to come. */
+  upcoming: boolean;
+}
+
+/** How many occurrences `nearestOccurrence` skips at most (removed, or ended). */
+const NEAREST_STEPS = 1000;
+
+/**
+ * The occurrence an event is found by at `at`: the first not yet ended (under way or next), or,
+ * once every one has ended, the last. `undefined` when every occurrence was removed.
+ */
+export function nearestOccurrence(timing: EventTiming, at: Date): NearestOccurrence | undefined {
+  const { recurrence } = timing;
+  if (!recurrence) {
+    const single = { start: new Date(timing.start), end: new Date(timing.end) };
+    return { ...single, upcoming: single.end > at };
+  }
+  const series = seriesOf(timing, recurrence);
+  const removed = new Set((timing.exceptions ?? []).map((start) => Date.parse(start)));
+  const duration = Date.parse(timing.end) - Date.parse(timing.start);
+  // From the occurrences that may still be under way at `at`; a day of margin covers offsets.
+  let cursor: Date | null = new Date(toFloating(at, timing.timeZone).getTime() - duration - DAY_MS);
+  let inclusive = true;
+  for (let step = 0; step < NEAREST_STEPS && cursor; step++) {
+    const next: Date | null = series.after(cursor, inclusive);
+    if (!next) break;
+    const occurrence = occurrenceAt(timing, next);
+    if (occurrence.end > at && !removed.has(occurrence.start.getTime())) {
+      return { ...occurrence, upcoming: true };
+    }
+    cursor = next;
+    inclusive = false;
+  }
+  // Every occurrence has ended: the last one not removed.
+  cursor = new Date(toFloating(at, timing.timeZone).getTime() + DAY_MS);
+  inclusive = true;
+  for (let step = 0; step < NEAREST_STEPS && cursor; step++) {
+    const previous: Date | null = series.before(cursor, inclusive);
+    if (!previous) return undefined;
+    const occurrence = occurrenceAt(timing, previous);
+    if (occurrence.end <= at && !removed.has(occurrence.start.getTime())) {
+      return { ...occurrence, upcoming: false };
+    }
+    cursor = previous;
+    inclusive = false;
+  }
+  return undefined;
+}
+
 /** Whether `start` is the start of one of the series' occurrences (not removed). */
 export function isOccurrenceStart(timing: EventTiming, start: Date): boolean {
   return expandOccurrences(timing, { from: start, to: new Date(start.getTime() + 1) }).some(

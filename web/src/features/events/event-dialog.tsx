@@ -404,10 +404,19 @@ export interface EventDialogProps {
   /** A new event: when it starts. */
   start?: Date;
   allDay: boolean;
+  /** A new event: the calendar it goes in (one just created); the first writable without. */
+  calendarKey?: string;
 }
 
 /** Creates an event in any calendar, or edits (and deletes) the one an occurrence belongs to. */
-export function EventDialog({ open, onOpenChange, occurrence, start, allDay }: EventDialogProps) {
+export function EventDialog({
+  open,
+  onOpenChange,
+  occurrence,
+  start,
+  allDay,
+  calendarKey,
+}: EventDialogProps) {
   const t = useMessages().events;
   const { abilities } = useCalendarWorkspace();
   const firstWritable = useOrderedCalendars().find(abilities.addEvents);
@@ -423,7 +432,9 @@ export function EventDialog({ open, onOpenChange, occurrence, start, allDay }: E
         />
       );
     }
-    if (!firstWritable) {
+    const newCalendarKey = calendarKey ?? (firstWritable && entityKey(firstWritable));
+    // Only when no calendar takes events and the account may create none either.
+    if (!newCalendarKey) {
       return (
         <DialogHeader>
           <DialogTitle>{t.noCalendar}</DialogTitle>
@@ -433,7 +444,7 @@ export function EventDialog({ open, onOpenChange, occurrence, start, allDay }: E
     }
     return (
       <EventForm
-        initial={newEventValues(start ?? new Date(), entityKey(firstWritable), allDay)}
+        initial={newEventValues(start ?? new Date(), newCalendarKey, allDay)}
         onDone={() => onOpenChange(false)}
       />
     );

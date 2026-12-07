@@ -15,7 +15,7 @@ import {
   type TimeGridColumn,
 } from '@ismou-workspace/ui';
 import { CalendarBlankIcon } from '@phosphor-icons/react';
-import { format, isSameDay, isSameMonth, setHours } from 'date-fns';
+import { format, isSameDay, isSameMonth, isSameYear, setHours } from 'date-fns';
 import { useId } from 'react';
 import { useMessages } from '../../translations';
 import type { Occurrence } from '../events/occurrences';
@@ -148,39 +148,33 @@ export function TimeView({ range, occurrences }: ViewProps) {
   );
 }
 
-/** The coming days, as a list of their events. */
-export function AgendaView({ range, occurrences }: ViewProps) {
+/** Days, each with its occurrences: a list of their events under the day's heading. */
+export function AgendaDays({
+  days,
+}: {
+  days: readonly { day: Date; occurrences: readonly Occurrence[] }[];
+}) {
   const { openOccurrence } = useCalendarWorkspace();
   const t = useMessages();
   const locale = useDateLocale();
   const headingPrefix = useId();
-  const days = daysOf(range)
-    .map((day) => ({ day, ofDay: occurrences.filter((occurrence) => happensOn(occurrence, day)) }))
-    .filter(({ ofDay }) => ofDay.length > 0);
-
-  if (days.length === 0) {
-    return (
-      <EmptyState
-        variant="plain"
-        icon={<CalendarBlankIcon />}
-        title={t.views.nothingPlanned}
-        description={t.views.nothingPlannedDescription}
-      />
-    );
-  }
+  const now = new Date();
   return (
     <Stack>
-      {days.map(({ day, ofDay }) => {
+      {days.map(({ day, occurrences }) => {
         const key = format(day, 'yyyy-MM-dd');
         return (
           <RowListGroup
             key={key}
             headingId={`${headingPrefix}-${key}`}
-            label={capitalize(format(day, 'EEEE d MMMM', { locale }), locale.code ?? 'en')}
-            count={ofDay.length}
+            label={capitalize(
+              format(day, isSameYear(day, now) ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy', { locale }),
+              locale.code ?? 'en',
+            )}
+            count={occurrences.length}
           >
             <RowList>
-              {ofDay.map((occurrence) => (
+              {occurrences.map((occurrence) => (
                 <RowListItem key={occurrence.key}>
                   <RowTarget onClick={() => openOccurrence(occurrence)}>
                     <Identity
@@ -202,4 +196,27 @@ export function AgendaView({ range, occurrences }: ViewProps) {
       })}
     </Stack>
   );
+}
+
+/** The coming days, as a list of their events. */
+export function AgendaView({ range, occurrences }: ViewProps) {
+  const t = useMessages();
+  const days = daysOf(range)
+    .map((day) => ({
+      day,
+      occurrences: occurrences.filter((occurrence) => happensOn(occurrence, day)),
+    }))
+    .filter((ofDay) => ofDay.occurrences.length > 0);
+
+  if (days.length === 0) {
+    return (
+      <EmptyState
+        variant="plain"
+        icon={<CalendarBlankIcon />}
+        title={t.views.nothingPlanned}
+        description={t.views.nothingPlannedDescription}
+      />
+    );
+  }
+  return <AgendaDays days={days} />;
 }

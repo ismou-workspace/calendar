@@ -159,6 +159,47 @@ export type EventListParams = z.infer<typeof EventListParamsSchema>;
 /** The longest range one list asks: a month view and its edges, with room to spare. */
 export const MAX_EVENT_RANGE_DAYS = 100;
 
+/**
+ * A list may search instead of taking a range: the events (series whole) at any date whose
+ * title, location or notes hold every word of `search`, in lower case and without accents
+ * (`eventSearchRank`). Those matching by their title come first; a provider answers
+ * `MAX_EVENT_SEARCH_RESULTS` at most. Within a shared calendar, its events only.
+ */
+export const EventSearchParamsSchema = z.object({
+  search: z.string().trim().min(1).max(100),
+});
+
+export type EventSearchParams = z.infer<typeof EventSearchParamsSchema>;
+
+/** The most events (series) one search answers, per provider. */
+export const MAX_EVENT_SEARCH_RESULTS = 200;
+
+/** A text as it is searched: lower case, without accents. */
+export function searchKey(text: string): string {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** The words of a search, as `searchKey` compares them. */
+export function searchWords(search: string): string[] {
+  return searchKey(search).split(/\s+/).filter(Boolean);
+}
+
+/**
+ * How an event matches a search: `0` when its title holds every word, `1` when its title,
+ * location and notes hold them together, `undefined` when it does not match. Lower ranks first.
+ */
+export function eventSearchRank(
+  event: Pick<CalendarEvent, 'title' | 'location' | 'description'>,
+  search: string,
+): 0 | 1 | undefined {
+  const words = searchWords(search);
+  if (words.length === 0) return undefined;
+  const title = searchKey(event.title);
+  if (words.every((word) => title.includes(word))) return 0;
+  const all = [title, searchKey(event.location ?? ''), searchKey(event.description ?? '')];
+  return words.every((word) => all.some((text) => text.includes(word))) ? 1 : undefined;
+}
+
 /** The event's own operations, and what they take and answer. */
 export const EVENT_OPERATIONS = {
   /** POST `OccurrenceDeletion`: removes one occurrence of a series → 204. */

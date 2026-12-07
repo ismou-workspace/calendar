@@ -130,7 +130,21 @@ export const fr: Translation<CalendarMessages> = {
     deleteAll: 'Supprimer toute la série',
     create: 'Créer l’événement',
     noCalendar: 'Aucun agenda où ajouter l’événement',
-    noCalendarDescription: 'Créez d’abord un agenda, dans la barre latérale.',
+    noCalendarDescription:
+      'Aucun de vos agendas n’accepte de nouvel événement, et vous ne pouvez pas en créer.',
+  },
+  search: {
+    placeholder: 'Rechercher dans Agenda',
+    upcoming: 'À venir',
+    past: 'Passés',
+    calendars: 'Agendas',
+    label: 'Rechercher dans les événements',
+    results: (words: string) =>
+      `Tous les événements correspondant à « ${words} », à toutes les dates.`,
+    loadFailed: 'Impossible de rechercher les événements',
+    nothingFound: 'Aucun événement trouvé',
+    nothingFoundDescription: (words: string) =>
+      `Aucun événement ne correspond à « ${words} », à aucune date.`,
   },
   birthdays: {
     title: (name: string) => `Anniversaire de ${name}`,

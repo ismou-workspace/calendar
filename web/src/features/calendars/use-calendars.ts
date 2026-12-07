@@ -1,6 +1,7 @@
 import {
   createEntity,
   deleteEntity,
+  entityKey,
   entityTarget,
   invalidateEntities,
   updateEntity,
@@ -33,17 +34,23 @@ export type CalendarSave =
   | { calendar: CalendarEntity; input: CalendarInput }
   | { providerId: string; input: CalendarInput };
 
+/**
+ * Saves a calendar, and answers its key (`entityKey`): `onSuccess` runs once the lists are
+ * refetched, the calendar in them.
+ */
 export function useSaveCalendar() {
   const refresh = useRefreshCalendars();
   return useMutation({
-    // The answer is not shown: the lists are refetched.
-    mutationFn: (save: CalendarSave) =>
-      'calendar' in save
-        ? updateEntity(entityTarget(save.calendar), { body: save.input }, z.unknown())
-        : createEntity(
-            { type: CALENDAR_TYPE_ID, providerId: save.providerId, body: save.input },
-            z.unknown(),
-          ),
+    mutationFn: async (save: CalendarSave): Promise<string> => {
+      const { entity } =
+        'calendar' in save
+          ? await updateEntity(entityTarget(save.calendar), { body: save.input }, z.unknown())
+          : await createEntity(
+              { type: CALENDAR_TYPE_ID, providerId: save.providerId, body: save.input },
+              z.unknown(),
+            );
+      return entityKey(entity);
+    },
     onSuccess: () => refresh(),
   });
 }
@@ -74,11 +81,14 @@ function readHidden(): Set<string> {
  */
 export function useHiddenCalendars() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(readHidden);
-  const toggle = useCallback((key: string) => {
+  /** Hides it when shown, shows it when hidden; or shows it (`shown`: true). */
+  const set = useCallback((key: string, shown?: boolean) => {
     setHidden((current) => {
+      const hide = shown === undefined ? !current.has(key) : !shown;
+      if (hide === current.has(key)) return current;
       const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (hide) next.add(key);
+      else next.delete(key);
       try {
         window.localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]));
       } catch {
@@ -87,5 +97,7 @@ export function useHiddenCalendars() {
       return next;
     });
   }, []);
-  return { hidden, toggle };
+  const toggle = useCallback((key: string) => set(key), [set]);
+  const show = useCallback((key: string) => set(key, true), [set]);
+  return { hidden, toggle, show };
 }

@@ -4,6 +4,8 @@ import {
   expandOccurrences,
   isOccurrenceStart,
   lastEndOf,
+  nearestOccurrence,
+  type Recurrence,
   type RecurrenceEnd,
 } from '../src/index.ts';
 
@@ -125,5 +127,56 @@ describe('expandOccurrences', () => {
         new Date('2026-03-25T08:00:00Z'),
       ),
     ).toBe(false);
+  });
+});
+
+describe('nearestOccurrence', () => {
+  const near = (timing: EventTiming, at: string) => {
+    const found = nearestOccurrence(timing, new Date(at));
+    return found && { start: found.start.toISOString(), upcoming: found.upcoming };
+  };
+
+  it('finds a series by its occurrence under way or next', () => {
+    // Wednesday 2026-04-01 9:10 in Paris: that morning's standup is under way.
+    expect(near(STANDUP, '2026-04-01T07:10:00Z')).toEqual({
+      start: '2026-04-01T07:00:00.000Z',
+      upcoming: true,
+    });
+    expect(near(STANDUP, '2026-04-01T07:30:00Z')).toEqual({
+      start: '2026-04-06T07:00:00.000Z',
+      upcoming: true,
+    });
+    // Removed occurrences are skipped.
+    const skipping = { ...STANDUP, exceptions: ['2026-04-06T07:00:00.000Z'] };
+    expect(near(skipping, '2026-04-01T07:30:00Z')?.start).toBe('2026-04-08T07:00:00.000Z');
+    // Years later, without listing them all.
+    expect(near(STANDUP, '2046-01-01T00:00:00Z')?.start).toBe('2046-01-01T08:00:00.000Z');
+  });
+
+  it('finds an ended series by its last occurrence, and a single event by itself', () => {
+    const twice: EventTiming = {
+      ...STANDUP,
+      recurrence: { ...(STANDUP.recurrence as Recurrence), end: { kind: 'count', count: 2 } },
+    };
+    expect(near(twice, '2026-06-01T00:00:00Z')).toEqual({
+      start: '2026-03-25T08:00:00.000Z',
+      upcoming: false,
+    });
+    expect(
+      near({ ...twice, exceptions: ['2026-03-25T08:00:00.000Z'] }, '2026-06-01T00:00:00Z')?.start,
+    ).toBe('2026-03-23T08:00:00.000Z');
+    expect(
+      near(
+        { ...twice, exceptions: ['2026-03-23T08:00:00.000Z', '2026-03-25T08:00:00.000Z'] },
+        '2026-06-01T00:00:00Z',
+      ),
+    ).toBeUndefined();
+
+    const single: EventTiming = { ...STANDUP, recurrence: null };
+    expect(near(single, '2026-03-23T08:10:00Z')?.upcoming).toBe(true);
+    expect(near(single, '2026-03-23T08:30:00Z')).toEqual({
+      start: '2026-03-23T08:00:00.000Z',
+      upcoming: false,
+    });
   });
 });

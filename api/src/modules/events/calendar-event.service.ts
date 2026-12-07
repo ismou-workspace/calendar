@@ -1,7 +1,9 @@
 import {
   type CalendarEventFields,
+  eventSearchRank,
   type InstantRange,
   isOccurrenceStart,
+  MAX_EVENT_SEARCH_RESULTS,
 } from '@ismou-workspace/calendar-contracts';
 import { HTTPException } from 'hono/http-exception';
 import type { CalendarService } from '../calendars/calendar.service';
@@ -38,6 +40,25 @@ export function createCalendarEventService({ events, calendars }: CalendarEventS
     /** The events (series whole) overlapping the range, in `scope`. */
     list(ownerId: string, range: InstantRange, scope?: EventScope): StoredEvent[] {
       return events.listInRange(ownerId, range, scope);
+    },
+
+    /**
+     * The events (series whole) in `scope` at any date whose title, location or notes hold every
+     * word of `search`: those matching by their title first, then by start.
+     */
+    search(ownerId: string, search: string, scope?: EventScope): StoredEvent[] {
+      return (
+        events
+          .listAll(ownerId, scope)
+          .flatMap((stored) => {
+            const rank = eventSearchRank(stored.event, search);
+            return rank === undefined ? [] : [{ stored, rank }];
+          })
+          // A stable sort: the same rank keeps the order by start.
+          .sort((left, right) => left.rank - right.rank)
+          .slice(0, MAX_EVENT_SEARCH_RESULTS)
+          .map(({ stored }) => stored)
+      );
     },
 
     /** Whether the owner's event lies in its calendar `calendarId`. */

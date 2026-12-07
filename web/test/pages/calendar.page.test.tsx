@@ -62,6 +62,25 @@ const weekly: Recurrence = {
 const standup = event('standup', work, { title: 'Standup', recurrence: weekly });
 const offsite = event('offsite', holidays, { title: 'Offsite', recurrence: weekly });
 
+/** What a search finds, far from today whenever the tests run: to come, and past. */
+const budgetSync = event('budget-sync', work, {
+  title: 'Budget sync',
+  start: '2099-01-05T08:00:00.000Z',
+  end: '2099-01-05T09:00:00.000Z',
+  recurrence: weekly,
+});
+const lunch = event('lunch', holidays, {
+  title: 'Lunch',
+  location: 'Budget café',
+  start: '2099-02-02T11:00:00.000Z',
+  end: '2099-02-02T12:00:00.000Z',
+});
+const budgetReview = event('budget-review', work, {
+  title: 'Budget review',
+  start: '2001-03-05T09:00:00.000Z',
+  end: '2001-03-05T10:00:00.000Z',
+});
+
 function session(permissions: DelegablePermission[]): AppSessionState {
   return {
     status: 'authenticated',
@@ -99,8 +118,19 @@ class NoResizeObserver {
   disconnect() {}
 }
 
-function renderApp(permissions = EVERYTHING) {
+interface RenderOptions {
+  /** The calendars the account reaches. */
+  calendars?: Entity[];
+  /** Where the app opens. */
+  at?: string;
+}
+
+function renderApp(
+  permissions = EVERYTHING,
+  { calendars = [work, team, holidays], at = '/?date=2026-06-17' }: RenderOptions = {},
+) {
   vi.stubGlobal('ResizeObserver', NoResizeObserver);
+  let listed = calendars;
   const fetchMock = stubFetch({
     [`GET ${APP_PROTOCOL_PATHS.session}`]: () => Response.json(session(permissions)),
     [`GET ${relayed(CORE_API_PATHS.launcher)}`]: () => Response.json({ entries: [] }),
@@ -113,11 +143,23 @@ function renderApp(permissions = EVERYTHING) {
             provider('google', 'Google', { operations: ['list', 'read', 'create', 'update'] }),
             NOTES,
           ],
-          [work, team, holidays],
+          listed,
         ),
       ),
-    [`GET ${entitiesPath(EVENT_TYPE_ID)}`]: () =>
-      Response.json(list([CALENDAR_APP_EVENTS, GOOGLE], [standup, offsite])),
+    // A search finds its events at any date; a range, the views' events.
+    [`GET ${entitiesPath(EVENT_TYPE_ID)}`]: ({ url }) =>
+      Response.json(
+        list(
+          [CALENDAR_APP_EVENTS, GOOGLE],
+          url.searchParams.has('search')
+            ? [budgetReview, budgetSync, lunch].filter((found) =>
+                `${found.data.title} ${found.data.location}`
+                  .toLowerCase()
+                  .includes(url.searchParams.get('search') ?? ''),
+              )
+            : [standup, offsite],
+        ),
+      ),
     [`GET ${entitiesPath(CONTACT_TYPE_ID)}`]: () =>
       Response.json(
         list([provider('contacts', 'Contacts')], [contact('linus', 'Linus', '1969-06-28')]),
@@ -133,10 +175,18 @@ function renderApp(permissions = EVERYTHING) {
         },
         { status: 201 },
       ),
+    [`POST ${providerEntitiesPath(CALENDAR_TYPE_ID, 'calendar')}`]: ({ init }) => {
+      const created = {
+        ...calendar('created', 'Trips'),
+        data: JSON.parse(String(init?.body)),
+      };
+      listed = [...listed, created];
+      return Response.json({ provider: CALENDAR_APP, entity: created }, { status: 201 });
+    },
     [`POST ${operationPath(standup, EVENT_OPERATIONS.deleteOccurrence)}`]: () =>
       new Response(null, { status: 204 }),
   });
-  const router = createMemoryRouter(appRoutes, { initialEntries: ['/?date=2026-06-17'] });
+  const router = createMemoryRouter(appRoutes, { initialEntries: [at] });
   render(
     <QueryClientProvider client={createQueryClient()}>
       <PlatformProvider>
@@ -144,7 +194,7 @@ function renderApp(permissions = EVERYTHING) {
       </PlatformProvider>
     </QueryClientProvider>,
   );
-  return { fetchMock };
+  return { fetchMock, router };
 }
 
 function requestsTo(fetchMock: ReturnType<typeof stubFetch>, method: string, path: string) {
@@ -249,5 +299,118 @@ describe('CalendarPage', () => {
     expect((await screen.findAllByRole('button', { name: /Standup/ })).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Birthdays' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Linus’s birthday/ })).toBeNull();
+  });
+
+  it('creates a calendar first when no calendar takes the new event, then the event in it', async () => {
+    const { fetchMock } = renderApp(EVERYTHING, {
+      calendars: [team],
+      at: '/?view=agenda&date=2026-06-17',
+    });
+
+    // Once the calendars are known: Grace's, which Ada may only read.
+    await screen.findByRole('button', { name: 'Team', description: 'Shared by Grace' });
+    fireEvent.click(screen.getByRole('button', { name: 'New event' }));
+    let dialog = await screen.findByRole('dialog', { name: 'New calendar' });
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Trips' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create calendar' }));
+
+    dialog = await screen.findByRole('dialog', { name: 'New event' });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Calendar' }).textContent).toBe('Trips'),
+    );
+    expect(
+      requestsTo(fetchMock, 'POST', providerEntitiesPath(CALENDAR_TYPE_ID, 'calendar')),
+    ).toHaveLength(1);
+  });
+
+  it('closes the calendar creation a new event opened, when it is cancelled', async () => {
+    renderApp(EVERYTHING, { calendars: [team], at: '/?view=agenda&date=2026-06-17' });
+
+    // Once the calendars are known: Grace's, which Ada may only read.
+    await screen.findByRole('button', { name: 'Team', description: 'Shared by Grace' });
+    fireEvent.click(screen.getByRole('button', { name: 'New event' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New calendar' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('the search', () => {
+  async function search(words: string) {
+    fireEvent.click(await screen.findByRole('button', { name: 'Search in Calendar' }));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Search in Calendar' }), {
+      target: { value: words },
+    });
+  }
+  const optionsOf = async (group: string) =>
+    within(await screen.findByRole('group', { name: group }))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+
+  it('finds the events at any date, to come and past, by their title first', async () => {
+    const { fetchMock } = renderApp();
+    await search('budget');
+
+    expect(await optionsOf('Upcoming')).toEqual([
+      expect.stringMatching(/^Budget sync.*Work$/),
+      expect.stringMatching(/^Lunch.*Holidays · Budget café$/),
+    ]);
+    expect(await optionsOf('Past')).toEqual([expect.stringMatching(/^Budget review.*2001.*Work$/)]);
+    expect(screen.queryByRole('group', { name: 'Calendars' })).toBeNull();
+    const searches = requestsTo(fetchMock, 'GET', entitiesPath(EVENT_TYPE_ID)).filter(([input]) =>
+      String(input).includes('search='),
+    );
+    expect(searches).toHaveLength(1);
+  });
+
+  it('finds the calendars by name, and shows a hidden one', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Work' }));
+    expect(screen.getByRole('button', { name: 'Work' }).getAttribute('aria-pressed')).toBe('false');
+    await search('wor');
+
+    fireEvent.click((await screen.findAllByRole('option', { name: /^Work/ }))[0] as HTMLElement);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Work' }).getAttribute('aria-pressed')).toBe(
+        'true',
+      ),
+    );
+  });
+
+  it('opens an event on the day of its next occurrence, its detail open', async () => {
+    const { router } = renderApp();
+    await search('budget');
+
+    fireEvent.click(await screen.findByRole('option', { name: /^Budget sync/ }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect((within(dialog).getByLabelText('Title') as HTMLInputElement).value).toBe('Budget sync');
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('view')).toBe('day');
+    expect(params.get('date')).toBe('2099-01-05');
+  });
+
+  it('lists every result in the agenda, until the search is cleared', async () => {
+    const { router } = renderApp();
+    await search('budget');
+
+    fireEvent.click(await screen.findByRole('option', { name: 'See all results for “budget”' }));
+
+    expect(await screen.findByText('Every event matching “budget”, at any date.')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: /Budget review/ })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Budget sync/ })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Lunch/ })).toBeDefined();
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('budget');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).get('q')).toBeNull(),
+    );
+    expect((await screen.findAllByRole('button', { name: /Standup/ })).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Every event matching “budget”, at any date.')).toBeNull();
   });
 });

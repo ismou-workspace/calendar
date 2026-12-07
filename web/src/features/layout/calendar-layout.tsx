@@ -1,4 +1,4 @@
-import { AppAccountMenu, AppLauncher, useHasPermission } from '@ismou-workspace/app-react';
+import { AppAccountMenu, useHasPermission, useLauncherApps } from '@ismou-workspace/app-react';
 import { CALENDAR_TYPE_ID, EVENT_TYPE_ID } from '@ismou-workspace/calendar-contracts';
 import { typePermission } from '@ismou-workspace/contracts';
 import { AppFrame, CalendarAppIcon, SidebarNavNote } from '@ismou-workspace/ui';
@@ -7,6 +7,7 @@ import { Link, Outlet } from 'react-router';
 import { CALENDAR_WEB_PATHS } from '../../app.paths';
 import { useMessages } from '../../translations';
 import { CalendarsNavigation } from '../calendars/calendars-navigation';
+import { CalendarSearch } from '../search/calendar-search';
 import { CalendarWorkspace } from './calendar-workspace';
 
 /** Tells accounts that may change neither calendars nor events why nothing is editable. */
@@ -24,15 +25,17 @@ export function CalendarLayout() {
   const canWriteCalendars = useHasPermission(typePermission(CALENDAR_TYPE_ID, 'write'));
   const canWriteEvents = useHasPermission(typePermission(EVENT_TYPE_ID, 'write'));
   const canWrite = canWriteCalendars || canWriteEvents;
+  const apps = useLauncherApps();
   return (
     <CalendarWorkspace>
       <AppFrame
         appIcon={<CalendarAppIcon />}
         appName={t.layout.appName}
         brandLink={<Link to={CALENDAR_WEB_PATHS.home} />}
+        apps={apps}
+        search={<CalendarSearch />}
         navigation={<CalendarsNavigation />}
         sidebarFooter={canWrite ? undefined : <ReadOnlyNotice />}
-        actions={<AppLauncher />}
         account={<AppAccountMenu />}
         layout="panels"
       >

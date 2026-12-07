@@ -6,6 +6,7 @@ import {
   type CalendarEvent,
   expandOccurrences,
   type InstantRange,
+  type OccurrenceTime,
 } from '@ismou-workspace/calendar-contracts';
 import type { Contact } from '@ismou-workspace/contacts-contracts';
 import type { Entity } from '@ismou-workspace/contracts';
@@ -59,29 +60,36 @@ export function calendarKeyOf(event: EventEntity): string | undefined {
     : undefined;
 }
 
+/** One occurrence of an event, in its calendar's colour. */
+export function eventOccurrence(
+  event: EventEntity,
+  { start, end }: OccurrenceTime,
+  colorOf: (calendarKey: string | undefined) => CalendarColor,
+): EventOccurrence {
+  const calendarKey = calendarKeyOf(event);
+  return {
+    kind: 'event',
+    key: `${entityKey(event)}@${start.toISOString()}`,
+    title: event.data.title,
+    location: event.data.location,
+    allDay: event.data.allDay,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    color: colorOf(calendarKey),
+    event,
+    calendarKey,
+  };
+}
+
 /** The occurrences of these events (series expanded) overlapping the range. */
 export function eventOccurrences(
   events: readonly EventEntity[],
   range: InstantRange,
   colorOf: (calendarKey: string | undefined) => CalendarColor,
 ): EventOccurrence[] {
-  return events.flatMap((event) => {
-    const calendarKey = calendarKeyOf(event);
-    return expandOccurrences(event.data, range).map(
-      ({ start, end }): EventOccurrence => ({
-        kind: 'event',
-        key: `${entityKey(event)}@${start.toISOString()}`,
-        title: event.data.title,
-        location: event.data.location,
-        allDay: event.data.allDay,
-        start: start.toISOString(),
-        end: end.toISOString(),
-        color: colorOf(calendarKey),
-        event,
-        calendarKey,
-      }),
-    );
-  });
+  return events.flatMap((event) =>
+    expandOccurrences(event.data, range).map((time) => eventOccurrence(event, time, colorOf)),
+  );
 }
 
 /** The contacts' birthdays overlapping the range, as all-day events of `timeZone`. */

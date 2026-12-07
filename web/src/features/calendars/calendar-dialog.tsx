@@ -73,7 +73,8 @@ interface CalendarFormProps {
   calendar?: CalendarEntity;
   /** A new calendar: the provider picked first. */
   providerId?: string;
-  onSaved: () => void;
+  /** With the saved calendar's key (`entityKey`), once the lists show it. */
+  onSaved: (calendarKey: string) => void;
 }
 
 function CalendarForm({ calendar, providerId: initialProviderId, onSaved }: CalendarFormProps) {
@@ -153,17 +154,28 @@ export interface CalendarDialogProps {
   calendar?: CalendarEntity;
   /** A new calendar: the provider picked first (the account may pick another). */
   providerId?: string;
+  /** Once a new calendar is created (and listed), with its key (`entityKey`). */
+  onCreated?: (calendarKey: string) => void;
 }
 
 /** Creates a calendar at a provider, or changes a calendar's name and colour. */
-export function CalendarDialog({ open, onOpenChange, calendar, providerId }: CalendarDialogProps) {
+export function CalendarDialog({
+  open,
+  onOpenChange,
+  calendar,
+  providerId,
+  onCreated,
+}: CalendarDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <CalendarForm
           calendar={calendar}
           providerId={providerId}
-          onSaved={() => onOpenChange(false)}
+          onSaved={(calendarKey) => {
+            onOpenChange(false);
+            if (!calendar) onCreated?.(calendarKey);
+          }}
         />
       </DialogContent>
     </Dialog>

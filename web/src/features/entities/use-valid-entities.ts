@@ -1,6 +1,6 @@
 import { type EntityListOptions, entityQueryKeys, listEntities } from '@ismou-workspace/app-react';
 import type { Entity, EntityList } from '@ismou-workspace/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { z } from 'zod';
 
@@ -25,22 +25,24 @@ export function validEntities<Schema extends z.ZodType>(
 /**
  * Every entity of a type the account reaches, from every provider, with valid data. Another
  * list (another range of events) loads in place of the previous one: never showing the
- * previous range's entities in the new one.
+ * previous range's entities in the new one, unless `keepPrevious` (a search's results stay
+ * until the next arrive).
  */
 export function useValidEntities<Schema extends z.ZodType>(
   type: string,
   schema: Schema,
   options: EntityListOptions = {},
-  { enabled = true }: { enabled?: boolean } = {},
+  { enabled = true, keepPrevious = false }: { enabled?: boolean; keepPrevious?: boolean } = {},
 ) {
   const query = useQuery({
     queryKey: entityQueryKeys.list(type, options),
     queryFn: ({ signal }) => listEntities(type, z.unknown(), options, signal),
     enabled,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
   });
   const data = useMemo(
     () => (query.data ? validEntities(query.data, schema) : undefined),
     [query.data, schema],
   );
-  return { data, error: query.error, isError: query.isError };
+  return { data, error: query.error, isError: query.isError, isFetching: query.isFetching };
 }

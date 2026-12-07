@@ -1,4 +1,4 @@
-import { entityKey } from '@ismou-workspace/app-react';
+import { entityKey, useAppSession } from '@ismou-workspace/app-react';
 import type { Calendar, CalendarColor } from '@ismou-workspace/calendar-contracts';
 import type { EntityList, ProviderSummary } from '@ismou-workspace/contracts';
 import * as React from 'react';
@@ -22,13 +22,16 @@ import { useShownRange } from '../views/use-shown-range';
 
 /** What a dialog of the calendar is opened for. */
 export type CalendarDialogState =
-  | { kind: 'new-event'; start: Date; allDay: boolean }
+  | { kind: 'new-event'; start: Date; allDay: boolean; calendarKey?: string }
   | { kind: 'event'; occurrence: EventOccurrence }
   | { kind: 'birthday'; occurrence: BirthdayOccurrence }
-  | { kind: 'new-calendar'; providerId: string }
+  | { kind: 'new-calendar'; providerId: string; afterwards?: NewEvent }
   | { kind: 'edit-calendar'; calendar: CalendarEntity }
   | { kind: 'share-calendar'; calendar: CalendarEntity }
   | { kind: 'delete-calendar'; calendar: CalendarEntity };
+
+/** A new event, waiting for a calendar to go in. */
+type NewEvent = Pick<Extract<CalendarDialogState, { kind: 'new-event' }>, 'start' | 'allDay'>;
 
 interface CalendarWorkspaceValue {
   /** The calendars of every provider, and those providers; `undefined` while loading. */
@@ -44,6 +47,12 @@ interface CalendarWorkspaceValue {
   /** The calendars hidden, by `entityKey` (and `BIRTHDAYS_KEY`). */
   hidden: ReadonlySet<string>;
   toggleHidden: (key: string) => void;
+  /** Shows a calendar (by `entityKey`) that may be hidden. */
+  showCalendar: (key: string) => void;
+  /**
+   * Opens a dialog. A new event without a calendar to go in opens the creation of a calendar
+   * first, then the event in it.
+   */
   open: (dialog: CalendarDialogState) => void;
   /** Opens what an occurrence is: its event, or a birthday. */
   openOccurrence: (occurrence: Occurrence) => void;
@@ -70,13 +79,34 @@ export function CalendarWorkspace({ children }: { children: React.ReactNode }) {
   const eventProviders = useEventList(range).data?.providers ?? NO_PROVIDERS;
   const birthdays = useBirthdays(range);
   const abilities = useCalendarAbilities(calendars.data?.providers ?? NO_PROVIDERS, eventProviders);
-  const { hidden, toggle } = useHiddenCalendars();
+  const { hidden, toggle, show } = useHiddenCalendars();
+  const { appId } = useAppSession();
   const [dialog, setDialog] = React.useState<CalendarDialogState>();
 
   const value = React.useMemo<CalendarWorkspaceValue>(() => {
     const colors = new Map(
       calendars.data?.entities.map((calendar) => [entityKey(calendar), calendar.data.color]),
     );
+    // Where a new calendar goes when a new event has none: this app first.
+    const calendarProvider = calendars.data?.providers
+      .filter(abilities.createCalendarAt)
+      .sort((left, right) => Number(right.id === appId) - Number(left.id === appId))[0];
+    const open = (next: CalendarDialogState) => {
+      const noCalendar =
+        next.kind === 'new-event' &&
+        next.calendarKey === undefined &&
+        calendars.data !== undefined &&
+        !calendars.data.entities.some(abilities.addEvents);
+      if (noCalendar && calendarProvider) {
+        setDialog({
+          kind: 'new-calendar',
+          providerId: calendarProvider.id,
+          afterwards: { start: next.start, allDay: next.allDay },
+        });
+      } else {
+        setDialog(next);
+      }
+    };
     return {
       calendarList: calendars.data,
       calendarError: calendars.error,
@@ -86,7 +116,8 @@ export function CalendarWorkspace({ children }: { children: React.ReactNode }) {
       colorOf: (calendarKey) => (calendarKey && colors.get(calendarKey)) || UNLISTED_CALENDAR_COLOR,
       hidden,
       toggleHidden: toggle,
-      open: setDialog,
+      showCalendar: show,
+      open,
       openOccurrence: (occurrence) =>
         setDialog(
           occurrence.kind === 'birthday'
@@ -94,7 +125,17 @@ export function CalendarWorkspace({ children }: { children: React.ReactNode }) {
             : { kind: 'event', occurrence },
         ),
     };
-  }, [calendars.data, calendars.error, eventProviders, birthdays, abilities, hidden, toggle]);
+  }, [
+    calendars.data,
+    calendars.error,
+    eventProviders,
+    birthdays,
+    abilities,
+    hidden,
+    toggle,
+    show,
+    appId,
+  ]);
 
   const close = (open: boolean) => !open && setDialog(undefined);
 
@@ -108,13 +149,22 @@ export function CalendarWorkspace({ children }: { children: React.ReactNode }) {
           occurrence={dialog.kind === 'event' ? dialog.occurrence : undefined}
           start={dialog.kind === 'new-event' ? dialog.start : undefined}
           allDay={dialog.kind === 'new-event' ? dialog.allDay : false}
+          calendarKey={dialog.kind === 'new-event' ? dialog.calendarKey : undefined}
         />
       )}
       {dialog?.kind === 'birthday' && (
         <BirthdayDialog occurrence={dialog.occurrence} open onOpenChange={close} />
       )}
       {dialog?.kind === 'new-calendar' && (
-        <CalendarDialog open onOpenChange={close} providerId={dialog.providerId} />
+        <CalendarDialog
+          open
+          onOpenChange={close}
+          providerId={dialog.providerId}
+          onCreated={(calendarKey) => {
+            const { afterwards } = dialog;
+            if (afterwards) setDialog({ kind: 'new-event', ...afterwards, calendarKey });
+          }}
+        />
       )}
       {dialog?.kind === 'edit-calendar' && (
         <CalendarDialog open onOpenChange={close} calendar={dialog.calendar} />
