@@ -27,6 +27,7 @@ export const en = {
     navigation: 'Calendars',
     loadFailed: 'Unable to load the calendars',
     shared: 'Shared with me',
+    mine: 'My calendars',
     other: 'Other',
     unavailable: 'Unreachable for now: its calendars are missing.',
     birthdays: 'Birthdays',

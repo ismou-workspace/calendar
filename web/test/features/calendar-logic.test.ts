@@ -52,7 +52,21 @@ describe('groupCalendars', () => {
     ]);
   });
 
+  it('leaves out a provider offering the account nothing now, unless it holds calendars of its', () => {
+    const off = { ...GOOGLE, active: false };
+    const shown = (entities: (typeof work)[]) =>
+      groupCalendars(
+        { providers: [CALENDAR_APP, off], entities },
+        ADA.id,
+        'calendar',
+      ).providers.map(({ provider: { id } }) => id);
+
+    expect(shown([work])).toEqual(['calendar']);
+    expect(shown([work, holidays])).toEqual(['calendar', 'google']);
+  });
+
   it('takes new calendars only at providers that store the account’s own and create', () => {
+    expect(takesNewCalendars({ ...GOOGLE, active: false })).toBe(false);
     expect(takesNewCalendars(CALENDAR_APP)).toBe(true);
     expect(takesNewCalendars(provider('notes', 'Notes', { consented: false }))).toBe(false);
     expect(takesNewCalendars(provider('ro', 'Read only', { operations: ['list', 'read'] }))).toBe(

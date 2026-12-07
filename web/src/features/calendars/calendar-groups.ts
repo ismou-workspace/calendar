@@ -1,5 +1,5 @@
 import type { Calendar } from '@ismou-workspace/calendar-contracts';
-import type { EntityList, ProviderSummary } from '@ismou-workspace/contracts';
+import { type EntityList, isOwnProvider, type ProviderSummary } from '@ismou-workspace/contracts';
 import type { CalendarEntity } from '../events/occurrences';
 
 /** The account's own calendars at one provider. */
@@ -23,8 +23,9 @@ const byName = (left: CalendarEntity, right: CalendarEntity) =>
 /**
  * The calendars of every provider: those others shared with the account, together, then the
  * account's own by provider (this app first, then the others by name). A provider shows when it
- * stores the account's own calendars (`consented`: it may be empty, or unreachable for now) or
- * holds some; the shared ones need nothing of the account's at their provider.
+ * stores the account's own calendars (`isOwnProvider`: consented and active; it may be empty, or
+ * unreachable for now) or holds some; a bridge turned off or not linked holds none. The shared
+ * ones need nothing of the account's at their provider.
  */
 export function groupCalendars(
   list: EntityList<Calendar>,
@@ -43,7 +44,7 @@ export function groupCalendars(
             .sort(byName),
         }),
       )
-      .filter((group) => group.provider.consented || group.own.length > 0)
+      .filter((group) => isOwnProvider(group.provider) || group.own.length > 0)
       .sort(
         (left, right) =>
           Number(right.provider.id === appId) - Number(left.provider.id === appId) ||
@@ -54,5 +55,5 @@ export function groupCalendars(
 
 /** Whether a provider can take a new calendar of the account: it stores its own, and creates. */
 export function takesNewCalendars(provider: ProviderSummary): boolean {
-  return provider.consented && provider.available && provider.operations.includes('create');
+  return isOwnProvider(provider) && provider.available && provider.operations.includes('create');
 }

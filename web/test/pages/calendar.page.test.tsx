@@ -134,11 +134,17 @@ interface RenderOptions {
   calendars?: Entity[];
   /** Where the app opens. */
   at?: string;
+  /** Whether the Google bridge offers the account calendars now (not turned off, linked). */
+  googleActive?: boolean;
 }
 
 function renderApp(
   permissions = EVERYTHING,
-  { calendars = [work, team, holidays], at = '/?date=2026-06-17' }: RenderOptions = {},
+  {
+    calendars = [work, team, holidays],
+    at = '/?date=2026-06-17',
+    googleActive = true,
+  }: RenderOptions = {},
 ) {
   vi.stubGlobal('ResizeObserver', NoResizeObserver);
   let listed = calendars;
@@ -151,7 +157,10 @@ function renderApp(
         list(
           [
             CALENDAR_APP,
-            provider('google', 'Google', { operations: ['list', 'read', 'create', 'update'] }),
+            provider('google', 'Google', {
+              operations: ['list', 'read', 'create', 'update'],
+              active: googleActive,
+            }),
             NOTES,
           ],
           listed,
@@ -247,6 +256,18 @@ describe('CalendarPage', () => {
     expect(screen.getByText('Google')).toBeDefined();
     // A provider holding none of the account's calendars, and none shared, stays out.
     expect(screen.queryByText('Notes')).toBeNull();
+  });
+
+  it('heads a single group of the account’s calendars "My calendars", the provider unsaid', async () => {
+    renderApp(EVERYTHING, { calendars: [work, team], googleActive: false });
+
+    expect(await screen.findByRole('button', { name: 'Work' })).toBeDefined();
+    const sidebar = screen.getByRole('navigation', { name: 'Calendars' });
+    expect(within(sidebar).getByText('My calendars')).toBeDefined();
+    expect(within(sidebar).queryByText('Calendar')).toBeNull();
+    // A bridge turned off, or not linked, holds none of the account's calendars.
+    expect(within(sidebar).queryByText('Google')).toBeNull();
+    expect(screen.getByRole('button', { name: 'New calendar' })).toBeDefined();
   });
 
   it('offers on each calendar only what its provider and the account’s access allow', async () => {

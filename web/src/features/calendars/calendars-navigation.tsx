@@ -117,19 +117,27 @@ function SharedCalendarsSection({
   );
 }
 
-/** One provider's calendars of the account's own. */
-function CalendarGroupSection({ group }: { group: CalendarGroup }) {
+/**
+ * One provider's calendars of the account's own. `headed` (several providers): under the
+ * provider's logo and name; otherwise under "My calendars", the provider going without saying.
+ */
+function CalendarGroupSection({ group, headed }: { group: CalendarGroup; headed: boolean }) {
   const t = useMessages().calendars;
   const { abilities, open } = useCalendarWorkspace();
   const { provider, own } = group;
+  const newLabel = headed ? t.newIn(provider.name) : t.form.createTitle;
   return (
     <SidebarNavSection
       label={
-        <InlineIdentity
-          media={<AppLogo src={provider.iconUrl} name={provider.name} size="inline" />}
-        >
-          {provider.name}
-        </InlineIdentity>
+        headed ? (
+          <InlineIdentity
+            media={<AppLogo src={provider.iconUrl} name={provider.name} size="inline" />}
+          >
+            {provider.name}
+          </InlineIdentity>
+        ) : (
+          t.mine
+        )
       }
       action={
         abilities.createCalendarAt(provider) && (
@@ -137,8 +145,8 @@ function CalendarGroupSection({ group }: { group: CalendarGroup }) {
             variant="ghost"
             size="icon-xs"
             className="text-muted-foreground"
-            aria-label={t.newIn(provider.name)}
-            title={t.newIn(provider.name)}
+            aria-label={newLabel}
+            title={newLabel}
             onClick={() => open({ kind: 'new-calendar', providerId: provider.id })}
           >
             <PlusIcon />
@@ -191,7 +199,11 @@ export function CalendarsNavigation() {
         <SharedCalendarsSection calendars={groups.shared} owners={owners} />
       )}
       {groups?.providers.map((group) => (
-        <CalendarGroupSection key={group.provider.id} group={group} />
+        <CalendarGroupSection
+          key={group.provider.id}
+          group={group}
+          headed={groups.providers.length > 1}
+        />
       ))}
       {/* The birthdays of the account's contacts: once it has contacts to read. */}
       {birthdays.status === 'available' && (

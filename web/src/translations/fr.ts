@@ -29,6 +29,7 @@ export const fr: Translation<CalendarMessages> = {
     navigation: 'Agendas',
     loadFailed: 'Impossible de charger les agendas',
     shared: 'Partagés avec moi',
+    mine: 'Mes agendas',
     other: 'Autres',
     unavailable: 'Injoignable pour l’instant : ses agendas manquent.',
     birthdays: 'Anniversaires',
