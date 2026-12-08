@@ -2,7 +2,7 @@
   "id": "calendar",
   "name": "Calendar",
   "description": "Calendars and events, birthdays of your contacts included.",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "icon": "icon.svg",
   "core": "0.11.0",
   "format": 2,
