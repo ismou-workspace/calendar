@@ -428,6 +428,84 @@ describe('a calendar shared with another account', () => {
   });
 });
 
+describe('live updates', () => {
+  const entity = (
+    type: string,
+    id: string | null,
+    change: string,
+    ancestors: { type: string; id: string }[] = [],
+  ) => ({ kind: 'entity', type, ownerId: ADA, id, change, ancestors });
+  const inCalendar = (calendarId: string) => [{ type: CALENDAR_TYPE_ID, id: calendarId }];
+
+  it('report an event’s changes within its calendar', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const home = await test.createCalendar(ada, { name: 'Home', color: 'green' });
+    await test.core.clearChanges();
+    const standup = await test.createEvent(ada, work.id, {
+      ...MEETING,
+      recurrence: { frequency: 'daily' },
+    });
+    expect(await test.core.changes()).toEqual([
+      entity(EVENT_TYPE_ID, standup.id, 'created', inCalendar(work.id)),
+    ]);
+    await test.core.clearChanges();
+
+    const removed = await test.call(
+      ada,
+      EVENT_TYPE_ID,
+      'write',
+      { entityId: standup.id, operation: EVENT_OPERATIONS.deleteOccurrence },
+      { method: 'POST', body: { start: '2026-06-18T07:00:00.000Z' } },
+    );
+    expect(removed.status).toBe(204);
+    // The occurrence removed: the event changed, its calendar read from its own row.
+    expect(await test.core.changes()).toEqual([
+      entity(EVENT_TYPE_ID, standup.id, 'updated', inCalendar(work.id)),
+    ]);
+    await test.core.clearChanges();
+
+    const moved = await test.call(
+      ada,
+      EVENT_TYPE_ID,
+      'write',
+      { entityId: standup.id },
+      { method: 'PATCH', query: { [ENTITY_PARAMS.parent]: home.id } },
+    );
+    expect(moved.status).toBe(200);
+    // Where it lands, and where it left.
+    expect(await test.core.changes()).toEqual([
+      entity(EVENT_TYPE_ID, standup.id, 'updated', inCalendar(home.id)),
+      entity(EVENT_TYPE_ID, standup.id, 'updated', inCalendar(work.id)),
+    ]);
+  });
+
+  it('report the events a deleted calendar took with it, all at once', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    await test.createEvent(ada, work.id);
+    await test.createEvent(ada, work.id, { ...MEETING, title: 'Review' });
+    await test.core.clearChanges();
+
+    const deleted = await test.call(
+      ada,
+      CALENDAR_TYPE_ID,
+      'write',
+      { entityId: work.id },
+      { method: 'DELETE' },
+    );
+
+    expect(deleted.status).toBe(204);
+    expect(await test.core.changes()).toEqual(
+      expect.arrayContaining([
+        entity(CALENDAR_TYPE_ID, work.id, 'deleted'),
+        entity(EVENT_TYPE_ID, null, 'deleted', inCalendar(work.id)),
+      ]),
+    );
+    expect(await test.core.changes()).toHaveLength(2);
+  });
+});
+
 describe('account deletion', () => {
   it('drops the calendars and events of the deleted account', async () => {
     const test = createCalendarTest();

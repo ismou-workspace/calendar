@@ -26,13 +26,14 @@ export function sharedCalendarOf({ within }: ProviderCall): string | undefined {
 export interface CalendarProviderOptions {
   /** The calendar app's public origin: its web client shows every calendar. */
   appUrl: string;
-  calendarService: CalendarService;
+  /** Reached once requests come in: the service takes the platform's changes. */
+  calendarService: () => CalendarService;
 }
 
 /** `calendar.calendar`, as the core reaches it: the owner's calendars. */
 export function createCalendarProvider({
   appUrl,
-  calendarService,
+  calendarService: service,
 }: CalendarProviderOptions): TypeProvider {
   const url = `${appUrl}/`;
   const toEntity = (stored: StoredCalendar): ProviderEntity => ({
@@ -46,20 +47,17 @@ export function createCalendarProvider({
 
   return {
     list: async (call) => {
-      const calendars = calendarService.list(call.ownerId);
+      const calendars = service().list(call.ownerId);
       // A share of one event shows no calendar; a share of a calendar shows it alone.
       if (!call.within) return calendars.map(toEntity);
       const shared = sharedCalendarOf(call);
       return calendars.filter((calendar) => calendar.id === shared).map(toEntity);
     },
-    read: async ({ ownerId }, calendarId) =>
-      toEntity(calendarService.getCalendar(ownerId, calendarId)),
+    read: async ({ ownerId }, calendarId) => toEntity(service().getCalendar(ownerId, calendarId)),
     create: async ({ ownerId }, _parentId, input) =>
-      toEntity(calendarService.create(ownerId, await parseInput(CalendarInputSchema, input))),
+      toEntity(service().create(ownerId, await parseInput(CalendarInputSchema, input))),
     update: async ({ ownerId }, calendarId, { input }) =>
-      toEntity(
-        calendarService.update(ownerId, calendarId, await parseInput(CalendarInputSchema, input)),
-      ),
-    delete: async ({ ownerId }, calendarId) => calendarService.delete(ownerId, calendarId),
+      toEntity(service().update(ownerId, calendarId, await parseInput(CalendarInputSchema, input))),
+    delete: async ({ ownerId }, calendarId) => service().delete(ownerId, calendarId),
   };
 }

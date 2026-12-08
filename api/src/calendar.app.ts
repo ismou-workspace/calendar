@@ -41,25 +41,31 @@ export function calendarPlatformConfig(
  * its web client reaches them, like every other provider's, through the core.
  */
 export function createCalendarApp({ database, config, logger, fetch }: CalendarAppOptions) {
-  const calendarService = createCalendarService({
-    calendars: createCalendarRepository(database),
-  });
-  const calendarEventService = createCalendarEventService({
-    events: createCalendarEventRepository(database),
-    calendars: calendarService,
-  });
+  // The platform takes the providers, while the calendars take the platform's changes: the
+  // providers reach the services once requests come in.
   const platform = createPlatform({
     database,
     config: calendarPlatformConfig(config, fetch),
     logger,
     onAccountDeleted: (accountId) => calendarService.deleteAllOf(accountId),
     providers: {
-      [CALENDAR_TYPE_ID]: createCalendarProvider({ appUrl: config.publicUrl, calendarService }),
+      [CALENDAR_TYPE_ID]: createCalendarProvider({
+        appUrl: config.publicUrl,
+        calendarService: () => calendarService,
+      }),
       [EVENT_TYPE_ID]: createCalendarEventProvider({
         appUrl: config.publicUrl,
-        calendarEventService,
+        calendarEventService: () => calendarEventService,
       }),
     },
+  });
+  const calendarService = createCalendarService({
+    calendars: createCalendarRepository(database),
+    changes: platform.changes,
+  });
+  const calendarEventService = createCalendarEventService({
+    events: createCalendarEventRepository(database),
+    calendars: calendarService,
   });
 
   return createApiApp({

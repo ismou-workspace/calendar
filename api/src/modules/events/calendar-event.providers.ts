@@ -23,7 +23,8 @@ const DAY_MS = 86_400_000;
 export interface CalendarEventProviderOptions {
   /** The calendar app's public origin: its web client shows an event on its day. */
   appUrl: string;
-  calendarEventService: CalendarEventService;
+  /** Reached once requests come in: the calendars' service takes the platform's changes. */
+  calendarEventService: () => CalendarEventService;
 }
 
 /**
@@ -74,7 +75,7 @@ export function createCalendarEventProvider({
             message: 'Expected words to search, 100 characters at most.',
           });
         }
-        return service.search(ownerId, parsed.data.search, scope).map(toEntity);
+        return service().search(ownerId, parsed.data.search, scope).map(toEntity);
       }
       const parsed = EventListParamsSchema.safeParse(params);
       if (!parsed.success) {
@@ -88,20 +89,24 @@ export function createCalendarEventProvider({
           message: `A range spans ${MAX_EVENT_RANGE_DAYS} days at most.`,
         });
       }
-      return service.list(ownerId, range, scope).map(toEntity);
+      return service().list(ownerId, range, scope).map(toEntity);
     },
-    read: async ({ ownerId }, eventId) => toEntity(service.getEvent(ownerId, eventId)),
+    read: async ({ ownerId }, eventId) => toEntity(service().getEvent(ownerId, eventId)),
+    /** Its calendar, from its own row: the calendar has no parent. */
+    ancestors: async ({ ownerId }, eventId) => [
+      { type: CALENDAR_TYPE_ID, id: service().getEvent(ownerId, eventId).calendarId },
+    ],
     create: async ({ ownerId, actorId, appId }, calendarId, input) => {
       if (calendarId === null)
         throw new HTTPException(400, { message: 'An event is created in a calendar.' });
       const fields = await parseInput(CalendarEventInputSchema, input);
-      return toEntity(service.create(ownerId, calendarId, fields, { accountId: actorId, appId }));
+      return toEntity(service().create(ownerId, calendarId, fields, { accountId: actorId, appId }));
     },
     update: async ({ ownerId }, eventId, { parentId, input }) => {
       const fields = input ? await parseInput(CalendarEventInputSchema, input) : undefined;
-      return toEntity(service.update(ownerId, eventId, { calendarId: parentId, fields }));
+      return toEntity(service().update(ownerId, eventId, { calendarId: parentId, fields }));
     },
-    delete: async ({ ownerId }, eventId) => service.delete(ownerId, eventId),
+    delete: async ({ ownerId }, eventId) => service().delete(ownerId, eventId),
     operations: {
       /** POST `OccurrenceDeletion` → 204. */
       [EVENT_OPERATIONS.deleteOccurrence]: async ({ ownerId }, eventId, request) => {
@@ -113,11 +118,11 @@ export function createCalendarEventProvider({
         if (!parsed.success) {
           throw new HTTPException(400, { message: 'Expected the start of an occurrence.' });
         }
-        service.deleteOccurrence(ownerId, eventId, new Date(parsed.data.start));
+        service().deleteOccurrence(ownerId, eventId, new Date(parsed.data.start));
         return new Response(null, { status: 204 });
       },
     },
     contains: async ({ ownerId }, ancestor, eventId) =>
-      ancestor.type === CALENDAR_TYPE_ID && service.isIn(ownerId, eventId, ancestor.id),
+      ancestor.type === CALENDAR_TYPE_ID && service().isIn(ownerId, eventId, ancestor.id),
   };
 }

@@ -1,5 +1,6 @@
 import {
   type AssistantRegistry,
+  entityQueryKeys,
   PlatformProvider,
   relayed,
   useAssistantRegistry,
@@ -148,6 +149,9 @@ function renderApp(
 ) {
   vi.stubGlobal('ResizeObserver', NoResizeObserver);
   let listed = calendars;
+  // What the providers answer now: another device may change it.
+  let events = [standup, offsite];
+  let contacts = [contact('linus', 'Linus', '1969-06-28')];
   const fetchMock = stubFetch({
     [`GET ${APP_PROTOCOL_PATHS.session}`]: () => Response.json(session(permissions)),
     [`GET ${relayed(CORE_API_PATHS.launcher)}`]: () => Response.json({ entries: [] }),
@@ -177,13 +181,11 @@ function renderApp(
                   .toLowerCase()
                   .includes(url.searchParams.get('search') ?? ''),
               )
-            : [standup, offsite],
+            : events,
         ),
       ),
     [`GET ${entitiesPath(CONTACT_TYPE_ID)}`]: () =>
-      Response.json(
-        list([provider('contacts', 'Contacts')], [contact('linus', 'Linus', '1969-06-28')]),
-      ),
+      Response.json(list([provider('contacts', 'Contacts')], contacts)),
     [`POST ${providerEntitiesPath(CALENDAR_TYPE_ID, 'google')}`]: ({ init }) =>
       Response.json(
         {
@@ -208,8 +210,9 @@ function renderApp(
   });
   const router = createMemoryRouter(appRoutes, { initialEntries: [at] });
   const holder: { registry: AssistantRegistry | null } = { registry: null };
+  const queryClient = createQueryClient();
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <PlatformProvider>
         <AssistantProbe holder={holder} />
         <RouterProvider router={router} />
@@ -221,7 +224,16 @@ function renderApp(
     if (!holder.registry) throw new Error('No assistant registry.');
     return holder.registry;
   };
-  return { fetchMock, router, assistant };
+  /** Changes what the providers answer, as another device would. */
+  const elsewhere = {
+    events: (changed: Entity[]) => {
+      events = changed as typeof events;
+    },
+    contacts: (changed: Entity[]) => {
+      contacts = changed as typeof contacts;
+    },
+  };
+  return { fetchMock, router, assistant, queryClient, elsewhere };
 }
 
 function requestsTo(fetchMock: ReturnType<typeof stubFetch>, method: string, path: string) {
@@ -372,6 +384,48 @@ describe('CalendarPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('live updates', () => {
+  it('keeps every entity query under its type', async () => {
+    const { queryClient } = renderApp();
+    await screen.findByRole('button', { name: /Linus’s birthday/ });
+
+    const entityTypes = queryClient
+      .getQueryCache()
+      .getAll()
+      .filter(({ queryKey }) => queryKey[0] === 'entities')
+      .map(({ queryKey }) => queryKey[1]);
+    expect(new Set(entityTypes)).toEqual(
+      new Set([CALENDAR_TYPE_ID, EVENT_TYPE_ID, CONTACT_TYPE_ID]),
+    );
+  });
+
+  it('shows the events changed elsewhere once their type’s lists refetch', async () => {
+    const { queryClient, elsewhere } = renderApp();
+    await screen.findAllByRole('button', { name: /Standup/ });
+
+    elsewhere.events([{ ...standup, data: { ...standup.data, title: 'Daily' } }, offsite]);
+    // What a notice of `calendar.event` refetches.
+    await queryClient.invalidateQueries({ queryKey: entityQueryKeys.lists(EVENT_TYPE_ID) });
+
+    expect((await screen.findAllByRole('button', { name: /Daily/ })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Standup/ })).toBeNull();
+  });
+
+  it('follows the contacts: a birthday changed in Contacts shows once their lists refetch', async () => {
+    const { queryClient, elsewhere } = renderApp();
+    await screen.findByRole('button', { name: /Linus’s birthday/ });
+
+    elsewhere.contacts([
+      contact('linus', 'Linus', '1969-06-28'),
+      contact('ada', 'Margaret', '1936-06-20'),
+    ]);
+    // What a notice of `contacts.contact` refetches.
+    await queryClient.invalidateQueries({ queryKey: entityQueryKeys.lists(CONTACT_TYPE_ID) });
+
+    expect(await screen.findByRole('button', { name: /Margaret’s birthday/ })).toBeDefined();
   });
 });
 
