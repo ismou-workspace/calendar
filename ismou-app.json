@@ -4,10 +4,11 @@
   "description": "Calendars and events, birthdays of your contacts included.",
   "version": "0.8.4",
   "icon": "icon.svg",
-  "format": 2,
+  "format": 3,
+  "platform": "0.8.0",
   "runtime": 1,
   "bundle": {
-    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.8.3/ismou-calendar-0.8.3.tar.gz",
-    "sha256": "5de0db4d390f2f1b3fd969f32d274e766c4b435d5e8ed90db083a88c1f1170e2"
+    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.8.4/ismou-calendar-0.8.4.tar.gz",
+    "sha256": "b85deaddd33286a9ee7b5b0c0325549f77a5e20ca42bd73d5844ddf0bb3a3871"
   }
 }
