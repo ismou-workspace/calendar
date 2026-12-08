@@ -12,6 +12,7 @@ import { Link, Outlet } from 'react-router';
 import { CALENDAR_WEB_PATHS } from '../../app.paths';
 import { useMessages } from '../../translations';
 import { CalendarsNavigation } from '../calendars/calendars-navigation';
+import { NewEventAction } from '../events/new-event-action';
 import { CalendarSearch } from '../search/calendar-search';
 import { CalendarWorkspace } from './calendar-workspace';
 
@@ -38,6 +39,7 @@ export function CalendarLayout() {
         appName={t.layout.appName}
         brandLink={<Link to={CALENDAR_WEB_PATHS.home} />}
         apps={apps}
+        action={canWriteEvents ? <NewEventAction /> : undefined}
         search={<CalendarSearch />}
         navigation={<CalendarsNavigation />}
         sidebarFooter={canWrite ? undefined : <ReadOnlyNotice />}

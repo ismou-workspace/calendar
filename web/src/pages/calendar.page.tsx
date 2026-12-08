@@ -1,10 +1,6 @@
-import { useHasPermission } from '@ismou-workspace/app-react';
-import { EVENT_TYPE_ID } from '@ismou-workspace/calendar-contracts';
-import { typePermission } from '@ismou-workspace/contracts';
 import {
   Button,
   ErrorAlert,
-  Fab,
   Inline,
   PageHeader,
   Panel,
@@ -13,7 +9,7 @@ import {
   Skeleton,
 } from '@ismou-workspace/ui';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
-import { setHours, startOfDay } from 'date-fns';
+import { startOfDay } from 'date-fns';
 import { useMemo } from 'react';
 import { useCalendarAssistant } from '../features/assistant/use-calendar-assistant';
 import {
@@ -45,14 +41,13 @@ import { useMessages } from '../translations';
 export function CalendarPage() {
   const t = useMessages();
   const locale = useDateLocale();
-  const canWrite = useHasPermission(typePermission(EVENT_TYPE_ID, 'write'));
   const { view, date, search, go, setSearch } = useCalendarLocation();
   const searching = view === 'agenda' && search.trim() !== '';
   const viewOptions = CALENDAR_VIEWS.map((option) => ({
     value: option,
     label: t.views.labels[option],
   }));
-  const { hidden, open, colorOf, birthdays } = useCalendarWorkspace();
+  const { hidden, colorOf, birthdays } = useCalendarWorkspace();
   const range = useMemo(() => rangeOf(view, date), [view, date]);
   const events = useEventList(range);
 
@@ -161,14 +156,6 @@ export function CalendarPage() {
           {renderView()}
         </div>
       </div>
-      {/* The grids create an event where they are clicked; the agenda has no slot to click. */}
-      {canWrite && view === 'agenda' && (
-        <Fab
-          label={t.views.newEvent}
-          extended
-          onClick={() => open({ kind: 'new-event', start: setHours(date, 9), allDay: false })}
-        />
-      )}
     </Panel>
   );
 }
