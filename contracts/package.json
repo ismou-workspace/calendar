@@ -1,6 +1,6 @@
 {
   "name": "@ismou-workspace/calendar-contracts",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "description": "The calendar.* entity types of Ismou's Calendar app (calendars, events and their occurrences, birthdays), and the DTOs of its API.",
   "license": "MIT",
   "type": "module",
