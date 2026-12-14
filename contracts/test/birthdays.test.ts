@@ -39,4 +39,18 @@ describe('birthdaysInRange', () => {
       ['Leap', '2027-02-28T00:00:00.000Z'],
     ]);
   });
+
+  it('shows a birthday without a year (--MM-DD) every year, February 29th included', () => {
+    const noYear = { name: 'Grace', birthday: '--12-09' };
+    const noYearLeap = { name: 'Leap', birthday: '--02-29' };
+    const birthdays = birthdaysInRange(
+      [noYear, noYearLeap],
+      range('2026-12-01T00:00:00Z', '2027-03-01T00:00:00Z'),
+      'Europe/Paris',
+    );
+    expect(birthdays.map(({ person, start }) => [person.name, start.toISOString()])).toEqual([
+      ['Grace', '2026-12-08T23:00:00.000Z'],
+      ['Leap', '2027-02-27T23:00:00.000Z'],
+    ]);
+  });
 });

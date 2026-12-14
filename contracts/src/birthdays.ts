@@ -6,9 +6,12 @@ import type { InstantRange, OccurrenceTime } from './occurrences.ts';
  * `contacts.contact`'s, whoever provides it) as an all-day event every year.
  */
 
+/** `YYYY-MM-DD`, or `--MM-DD` when the year is unknown: the month and the day. */
+const DATE = /^(?:\d{4}|-)-(\d{2})-(\d{2})$/;
+
 /** What a birthday is read from: a contact's data has it. */
 export interface WithBirthday {
-  /** `YYYY-MM-DD`; the year may be a guess, the month and day are what count. */
+  /** `YYYY-MM-DD`, or `--MM-DD` when the year is unknown; the month and day are what count. */
   birthday: string | null;
 }
 
@@ -32,7 +35,10 @@ export function birthdaysInRange<Person extends WithBirthday>(
   const lastYear = new TZDate(to.getTime(), timeZone).getFullYear();
   const occurrences: BirthdayOccurrence<Person>[] = [];
   for (const person of people) {
-    const [, month, day] = person.birthday?.split('-').map(Number) ?? [];
+    const match = person.birthday ? DATE.exec(person.birthday) : null;
+    if (!match) continue;
+    const month = Number(match[1]);
+    const day = Number(match[2]);
     if (!month || !day) continue;
     for (let year = firstYear; year <= lastYear; year++) {
       const leap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;

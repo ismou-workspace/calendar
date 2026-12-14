@@ -19,8 +19,8 @@ catalogs:
       specifier: ^0.6.4
       version: 0.6.4
     '@ismou-workspace/contacts-contracts':
-      specifier: ^0.4.0
-      version: 0.4.0
+      specifier: ^0.9.0
+      version: 0.9.0
     '@ismou-workspace/contracts':
       specifier: ^0.8.2
       version: 0.8.2
@@ -145,7 +145,7 @@ importers:
         version: link:../contracts
       '@ismou-workspace/contacts-contracts':
         specifier: 'catalog:'
-        version: 0.4.0
+        version: 0.9.0
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
         version: 0.8.2
@@ -228,7 +228,7 @@ importers:
         version: link:../contracts
       '@ismou-workspace/contacts-contracts':
         specifier: 'catalog:'
-        version: 0.4.0
+        version: 0.9.0
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
         version: 0.8.2
@@ -1124,11 +1124,8 @@ packages:
   '@ismou-workspace/app-server@0.6.4':
     resolution: {integrity: sha512-Ov09v/8JtuaQ9vZDxbE/HBcyE8ofW5tUKI4fWUlKW8HQXuP2dWC0qw5RXJPFkpfqXRgFA9i2vsD/idRdK9OhZg==}
 
-  '@ismou-workspace/contacts-contracts@0.4.0':
-    resolution: {integrity: sha512-+EH1QswZw/FFVZyzgcriOo7B3WOL2kkYOB1i7SYdrCgO0obpZSxKssiNgNBXoeXeOTGCNDlZpiJLokS3mhR1IQ==}
-
-  '@ismou-workspace/contracts@0.2.0':
-    resolution: {integrity: sha512-KUTH1HuCpW0nlWy9s5Dgecqhs9iRTmifw8fysDY4LSdYf+FGzbFGWwsQxZoEdtKce7ih7a/+El1b4uAUn1abYA==}
+  '@ismou-workspace/contacts-contracts@0.9.0':
+    resolution: {integrity: sha512-2r54NsaxJJi3HhswDjEdg14y3BRMsIk5CZTLlWryZ09KplzDr7WDvD8zXhFL39b0JZulPos0UvfMWzxZhgII0Q==}
 
   '@ismou-workspace/contracts@0.8.2':
     resolution: {integrity: sha512-XuebRM8SId3lkRvrYDHQ7TwEAd7cbJZAbPlSJ56IBPjVptHGkLUzyakmJ9xI1rb4IjHsfm82qQJnChh7er1ayQ==}
@@ -4538,13 +4535,9 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@ismou-workspace/contacts-contracts@0.4.0':
+  '@ismou-workspace/contacts-contracts@0.9.0':
     dependencies:
-      '@ismou-workspace/contracts': 0.2.0
-      zod: 4.6.7
-
-  '@ismou-workspace/contracts@0.2.0':
-    dependencies:
+      '@ismou-workspace/contracts': 0.8.2
       zod: 4.6.7
 
   '@ismou-workspace/contracts@0.8.2':
