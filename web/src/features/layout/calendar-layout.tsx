@@ -8,7 +8,7 @@ import { CALENDAR_TYPE_ID, EVENT_TYPE_ID } from '@ismou-workspace/calendar-contr
 import { typePermission } from '@ismou-workspace/contracts';
 import { AppFrame, CalendarAppIcon, SidebarNavNote } from '@ismou-workspace/ui';
 import { LockIcon } from '@phosphor-icons/react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router';
 import { CALENDAR_WEB_PATHS } from '../../app.paths';
 import { useMessages } from '../../translations';
 import { CalendarsNavigation } from '../calendars/calendars-navigation';
@@ -32,6 +32,9 @@ export function CalendarLayout() {
   const canWriteEvents = useHasPermission(typePermission(EVENT_TYPE_ID, 'write'));
   const canWrite = canWriteCalendars || canWriteEvents;
   const apps = useLauncherApps();
+  // A page entered by a link comes from the right, one reached by the history's back from the left.
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   return (
     <CalendarWorkspace>
       <AppFrame
@@ -44,11 +47,13 @@ export function CalendarLayout() {
         navigation={<CalendarsNavigation />}
         sidebarFooter={canWrite ? undefined : <ReadOnlyNotice />}
         account={<AppAccountMenu />}
-        assistant={<AssistantDock />}
+        pageKey={pathname}
+        pageDirection={navigationType === 'POP' ? 'back' : 'forward'}
         layout="panels"
       >
         <Outlet />
       </AppFrame>
+      <AssistantDock />
     </CalendarWorkspace>
   );
 }

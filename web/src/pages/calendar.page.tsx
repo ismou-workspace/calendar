@@ -153,7 +153,10 @@ export function CalendarPage() {
               : 'min-h-0 flex-1 px-(--frame-gutter) pb-6'
           }
         >
-          {renderView()}
+          {/* A view switch fades the new view in, quickly: keyed by the view, it plays once each time. */}
+          <div key={view} className="h-full motion-safe:animate-view-in">
+            {renderView()}
+          </div>
         </div>
       </div>
     </Panel>
