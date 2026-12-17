@@ -8,7 +8,7 @@
   "platform": "0.9.0",
   "runtime": 1,
   "bundle": {
-    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.10.1/ismou-calendar-0.10.1.tar.gz",
-    "sha256": "a189d03fccd45a819c5c1a339473ffab7a94ded797489ac1d586b0d9e3cc1deb"
+    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.10.2/ismou-calendar-0.10.2.tar.gz",
+    "sha256": "e79cb0b83ecf51dfca1b3127e09537cca3dc442e69a5f70f6a0ff2d579516e22"
   }
 }
