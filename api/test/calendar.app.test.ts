@@ -353,6 +353,78 @@ describe('events', () => {
   });
 });
 
+describe('events, changed and removed', () => {
+  it('are replaced in place by an update, which refuses an invalid event', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const event = await test.createEvent(ada, work.id);
+    const patch = (body: unknown) =>
+      test.call(ada, EVENT_TYPE_ID, 'write', { entityId: event.id }, { method: 'PATCH', body });
+
+    const updated = await test.json<ProviderEntity>(
+      patch({
+        ...MEETING,
+        title: 'Planning poker',
+        description: 'Bring cards',
+        start: '2026-06-18T07:00:00.000Z',
+        end: '2026-06-18T08:00:00.000Z',
+      }),
+    );
+    expect(updated).toMatchObject({
+      id: event.id,
+      parentId: work.id,
+      url: `${PUBLIC_URL}/?date=2026-06-18`,
+      data: { title: 'Planning poker', description: 'Bring cards' },
+    });
+    expect((await patch({ ...MEETING, end: '2026-06-17T06:00:00.000Z' })).status).toBe(400);
+    expect(
+      titles(
+        await test.events(ada, {
+          from: '2026-06-18T00:00:00.000Z',
+          to: '2026-06-19T00:00:00.000Z',
+        }),
+      ),
+    ).toEqual(['Planning poker']);
+  });
+
+  it('are the owner’s alone to read, change and delete', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const event = await test.createEvent(ada, work.id);
+
+    for (const method of ['GET', 'PATCH', 'DELETE']) {
+      const response = await test.call(
+        grace,
+        EVENT_TYPE_ID,
+        method === 'GET' ? 'read' : 'write',
+        { entityId: event.id },
+        { method, body: method === 'PATCH' ? MEETING : undefined },
+      );
+      expect(response.status, method).toBe(410);
+    }
+    expect(await test.events(ada)).toEqual([event]);
+  });
+
+  it('refuse to lose an occurrence of a single event, or without its start', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const single = await test.createEvent(ada, work.id);
+    const deleteOccurrence = (method: string, body?: unknown) =>
+      test.call(
+        ada,
+        EVENT_TYPE_ID,
+        'write',
+        { entityId: single.id, operation: EVENT_OPERATIONS.deleteOccurrence },
+        { method, body },
+      );
+
+    expect((await deleteOccurrence('POST', { start: MEETING.start })).status).toBe(400);
+    expect((await deleteOccurrence('POST', {})).status).toBe(400);
+    expect((await deleteOccurrence('PUT', { start: MEETING.start })).status).toBe(405);
+    expect(await test.events(ada)).toEqual([single]);
+  });
+});
+
 describe('a calendar shared with another account', () => {
   it('shows only that calendar and its events', async () => {
     const test = createCalendarTest();
@@ -410,6 +482,30 @@ describe('a calendar shared with another account', () => {
     );
     expect(calendar.status).toBe(404);
     expect(titles(await test.events(ada)).sort()).toEqual(['Planning', 'Review']);
+  });
+
+  it('lets the account read events of the calendar and lose their occurrences', async () => {
+    const test = createCalendarTest();
+    const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
+    const standup = await test.createEvent(ada, work.id, {
+      ...MEETING,
+      recurrence: { frequency: 'daily' },
+    });
+    const caller = graceWithin(work.id);
+
+    const read = await test.json<ProviderEntity>(
+      test.call(caller, EVENT_TYPE_ID, 'read', { entityId: standup.id }),
+    );
+    expect(read.id).toBe(standup.id);
+    const removed = await test.call(
+      caller,
+      EVENT_TYPE_ID,
+      'write',
+      { entityId: standup.id, operation: EVENT_OPERATIONS.deleteOccurrence },
+      { method: 'POST', body: { start: '2026-06-18T07:00:00.000Z' } },
+    );
+    expect(removed.status).toBe(204);
+    expect(titles(await test.events(caller))).toEqual(['Planning']);
   });
 
   it('an event shared alone shows without its calendar', async () => {

@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@ismou-workspace/calendar-contracts';
+import { enUS, fr } from 'date-fns/locale';
 import { describe, expect, it } from 'vitest';
 import { eventInput, eventValues, newEventValues } from '../../src/features/events/event-form';
 import {
@@ -6,8 +7,10 @@ import {
   happensOn,
   isAllDayLike,
   minutesWithin,
+  parseCalendarView,
   rangeOf,
   stepOf,
+  titleOf,
 } from '../../src/features/views/calendar-range';
 
 const local = (text: string) => new Date(text);
@@ -43,6 +46,29 @@ describe('calendar ranges', () => {
   });
 });
 
+describe('the view of the address', () => {
+  it('falls back to the month for a view it does not know', () => {
+    expect(parseCalendarView('week')).toBe('week');
+    expect(parseCalendarView('year')).toBe('month');
+    expect(parseCalendarView(null)).toBe('month');
+  });
+
+  it('titles each view in the language spoken, naming both months of a week across two', () => {
+    const date = local('2026-06-17T12:00');
+
+    expect(titleOf('month', date, enUS)).toBe('June 2026');
+    expect(titleOf('month', date, fr)).toBe('Juin 2026');
+    expect(titleOf('day', date, enUS)).toBe('Wednesday 17 June 2026');
+    expect(titleOf('week', date, enUS)).toBe('15 – 21 June 2026');
+    expect(titleOf('week', local('2026-06-30T12:00'), enUS)).toBe('29 Jun – 5 Jul 2026');
+  });
+
+  it('steps an agenda by its whole span, a day view by a day', () => {
+    expect(stepOf('agenda', local('2026-06-17T00:00'), 1)).toEqual(local('2026-07-17T00:00'));
+    expect(rangeOf('agenda', local('2026-06-17T12:00')).to).toEqual(local('2026-07-17T00:00'));
+  });
+});
+
 describe('event form', () => {
   const values = {
     ...newEventValues(new Date(), 'calendar'),
@@ -62,6 +88,33 @@ describe('event form', () => {
       recurrence: null,
     });
     expect(eventInput(values, 'America/New_York').start).toBe('2026-06-17T13:00:00.000Z');
+  });
+
+  it('falls back to every one occurrence when the numbers of a series are blank, and keeps weekdays to weekly ones', () => {
+    const daily = eventInput(
+      {
+        ...values,
+        frequency: 'daily',
+        interval: '',
+        weekdays: ['MO'],
+        endKind: 'count',
+        count: '',
+      },
+      'Europe/Paris',
+    );
+
+    expect(daily.recurrence).toEqual({
+      frequency: 'daily',
+      interval: 1,
+      weekdays: [],
+      end: { kind: 'count', count: 1 },
+    });
+  });
+
+  it('leaves an unfinished date empty, for the provider to refuse', () => {
+    const input = eventInput({ ...values, startDate: '', endTime: '' }, 'Europe/Paris');
+
+    expect([input.start, input.end]).toEqual(['', '']);
   });
 
   it('ends an all-day event the midnight after its last day, and shows it back in its zone', () => {
