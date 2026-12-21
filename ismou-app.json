@@ -5,10 +5,10 @@
   "version": "0.10.5",
   "icon": "icon.svg",
   "format": 3,
-  "platform": "0.9.0",
+  "platform": "0.9.3",
   "runtime": 1,
   "bundle": {
-    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.10.4/ismou-calendar-0.10.4.tar.gz",
-    "sha256": "c58ffd932e96db87b5011f77391bd56e25ae45f92ede77e1b29ec599dba723ee"
+    "url": "https://github.com/ismou-workspace/calendar/releases/download/v0.10.5/ismou-calendar-0.10.5.tar.gz",
+    "sha256": "5de23aba7c5485435959491d2757c2c6a228930156d2568a98c75a4afbadacf4"
   }
 }
