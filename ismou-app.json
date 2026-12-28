@@ -1,0 +1,7 @@
+{
+  "id": "calendar",
+  "name": "Calendar",
+  "description": "Calendars and events, birthdays of your contacts included.",
+  "version": "1.0.0",
+  "icon": "icon.svg"
+}

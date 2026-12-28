@@ -1,0 +1,56 @@
+{
+  "name": "@ismou-workspace/calendar-contracts",
+  "version": "1.0.0",
+  "description": "The calendar.* entity types of Ismou's Calendar app (calendars, events and their occurrences, birthdays), and the DTOs of its API.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api/index.ts",
+    "./ics": "./src/ics/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ismou-workspace/contracts": "catalog:",
+    "@date-fns/tz": "catalog:",
+    "rrule": "catalog:",
+    "zod": "catalog:",
+    "ical.js": "catalog:",
+    "windows-iana": "catalog:"
+  },
+  "devDependencies": {
+    "@ismou-workspace/tsconfig": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ismou-workspace/calendar.git",
+    "directory": "contracts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./api": {
+        "types": "./dist/api/index.d.ts",
+        "default": "./dist/api/index.js"
+      },
+      "./ics": {
+        "types": "./dist/ics/index.d.ts",
+        "default": "./dist/ics/index.js"
+      }
+    }
+  }
+}
