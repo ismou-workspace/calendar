@@ -1,4 +1,4 @@
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { Row } from '@ismou-workspace/ui';
 import { ArrowsClockwiseIcon, ClockIcon, GiftIcon, SunIcon } from '@phosphor-icons/react';
 import { useMessages } from '../../translations';
@@ -24,7 +24,7 @@ export function EventRow({
   onOpen: (occurrence: Occurrence) => void;
 }) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const data = occurrence.kind === 'event' ? occurrence.event.data : undefined;
   const guests = data?.guests.map((guest) => guest.name ?? guest.address).filter(Boolean);
   const detail = [

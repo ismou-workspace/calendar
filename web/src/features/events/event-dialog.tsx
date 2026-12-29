@@ -399,7 +399,11 @@ function EventFormDialog({
           <Filter
             label={t.form.calendar}
             value={[form.calendarKey]}
-            options={choices.map((one) => ({ value: entityKey(one), label: one.data.name }))}
+            options={choices.map((one) => ({
+              value: entityKey(one),
+              label: one.data.name,
+              dot: one.data.color,
+            }))}
             onToggle={(calendarKey) => change({ calendarKey })}
           />
           {event && moving && provider && (

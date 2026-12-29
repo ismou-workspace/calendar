@@ -25,7 +25,8 @@ describe('the month', () => {
       events: [event({}, { in: family })],
       path: '/month?date=2026-08-12',
     });
-    fireEvent.click(await screen.findByRole('button', { name: /August 20$/ }));
+    // English reads day first: "20 August", as the other dates do.
+    fireEvent.click(await screen.findByRole('button', { name: /20 August$/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/week'));
     expect(router.state.location.search).toBe('?date=2026-08-20');
     await router.navigate('/month');

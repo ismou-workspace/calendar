@@ -42,6 +42,14 @@ describe('the calendars page', () => {
     ]);
   });
 
+  it('marks each calendar with its colour dot, not an icon', async () => {
+    renderCalendarApp({ calendars: [family, work], path: '/calendars' });
+    await screen.findByRole('button', { name: 'Work' });
+    const row = screen.getByRole('button', { name: 'Work' }).closest('li') as HTMLElement;
+    expect(row.querySelector('[data-tint="mint"]')).toBeTruthy();
+    expect(row.querySelector('svg')).toBeNull();
+  });
+
   it('makes a calendar from the button under the list', async () => {
     renderCalendarApp({ calendars: [family], path: '/calendars' });
     fireEvent.click(await screen.findByRole('button', { name: 'New calendar' }));

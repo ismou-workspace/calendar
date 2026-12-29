@@ -54,6 +54,7 @@ export function useViewItems(data: CalendarData, { days, night }: ViewChoices) {
     items.push({
       id: entityKey(one),
       label: one.data.name,
+      dot: one.data.color,
       checked: shown,
       onSelect: () => toggle(reference),
     });

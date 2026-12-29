@@ -1,12 +1,11 @@
 import type { Account, Tint } from '@ismou-workspace/contracts';
 import { AvatarStack, Menu, type MenuItem, Row, Switch } from '@ismou-workspace/ui';
-import type { Icon } from '@phosphor-icons/react';
 import { useMessages } from '../../translations';
 
 export interface CalendarRowProps {
   name: string;
   line: string;
-  icon: Icon;
+  /** The calendar's colour, as a dot. */
   tint: Tint;
   /** Who else reaches it. */
   faces?: readonly Account[] | undefined;
@@ -15,20 +14,11 @@ export interface CalendarRowProps {
   menu: MenuItem[];
 }
 
-export function CalendarRow({
-  name,
-  line,
-  icon,
-  tint,
-  faces,
-  shown,
-  onShown,
-  menu,
-}: CalendarRowProps) {
+export function CalendarRow({ name, line, tint, faces, shown, onShown, menu }: CalendarRowProps) {
   const t = useMessages();
   return (
     <Row
-      media={{ icon, tint }}
+      dot={tint}
       label={name}
       // The name opens the calendar's menu: there is no button of three dots.
       title={

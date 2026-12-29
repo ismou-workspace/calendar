@@ -1,4 +1,4 @@
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { MonthGrid, PeriodNav } from '@ismou-workspace/ui';
 import { addDays, isSameMonth } from 'date-fns';
 import { useRef } from 'react';
@@ -18,7 +18,7 @@ import { stateOf } from '../features/week/week-layout';
 const SWIPE = 70;
 
 export function MonthPage() {
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const phone = useIsPhone();
   const { preferences, zone } = usePreferences();
   const today = toWall(new Date(), zone);

@@ -15,7 +15,7 @@ import {
   REMINDERS,
 } from '@ismou-workspace/calendar-contracts';
 import { CORE_PROTOCOL_PATHS } from '@ismou-workspace/contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import {
   Button,
   Dialog,
@@ -88,7 +88,7 @@ function BirthdayDetail({
   start,
 }: EventDetailProps & { data: DialogData; contactKey: string }) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const contact = data.contacts.contacts.find((one) => entityKey(one) === contactKey);
   if (!contact) return null;
   return (
@@ -166,7 +166,7 @@ function LoadedDetail({
   data,
 }: EventDetailProps & { data: DialogData; event: EventEntity }) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const dialogs = useCalendarDialogs();
   const { appId, account, coreUrl } = useAppSession();
   const launcher = useLauncher();

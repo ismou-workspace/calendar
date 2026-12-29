@@ -27,6 +27,18 @@ describe('New event', () => {
     await waitFor(() => expect(state.events).toHaveLength(0));
   });
 
+  it('picks the calendar among pills, each with its colour dot', async () => {
+    renderCalendarApp({
+      calendars: [family, calendar({ name: 'Work', color: 'mint' })],
+      path: '/new?date=2030-03-04&time=16:00',
+    });
+    const form = await dialog('New event');
+    const pills = form.getByRole('group', { name: 'Calendar' });
+    const work = within(pills).getByRole('button', { name: 'Work' });
+    expect(work.querySelector('[data-tint="mint"]')).toBeTruthy();
+    expect(work.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('asks for a title, an end after the start, and nothing is sent', async () => {
     const { requests } = renderCalendarApp({
       calendars: [family],

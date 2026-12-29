@@ -22,7 +22,7 @@ import {
   type Reminder,
 } from '@ismou-workspace/calendar-contracts';
 import { type EntityList, entityResultSchema } from '@ismou-workspace/contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { z } from 'zod';
@@ -43,7 +43,7 @@ export function useRefreshEvents() {
 /** Every write of events: done at once, offering the real way back. */
 export function useEventOperations(zone: string) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const queryClient = useQueryClient();
   const refresh = useRefreshEvents();
   const { done } = useUndoable();

@@ -1,4 +1,11 @@
-import { Button, Empty, PageState, PartialFailure, Skeleton } from '@ismou-workspace/ui';
+import {
+  Button,
+  Empty,
+  FailureBanner,
+  PageState,
+  PartialFailure,
+  Skeleton,
+} from '@ismou-workspace/ui';
 import { useNavigate } from 'react-router';
 import { CALENDAR_WEB_PATHS } from '../../app.paths';
 import { useMessages } from '../../translations';
@@ -18,15 +25,13 @@ export function CalendarSkeleton() {
   );
 }
 
+/** A load that failed, inline where the page was loading: the banner, with "Try again". */
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   const t = useMessages();
   return (
-    <PageState
-      state="broken"
-      title={t.states.failedTitle}
-      text={t.states.failedText}
-      action={{ label: t.common.retry, onAct: onRetry }}
-    />
+    <FailureBanner title={t.states.failedTitle} onRetry={onRetry} className="mb-4">
+      {t.states.failedText}
+    </FailureBanner>
   );
 }
 

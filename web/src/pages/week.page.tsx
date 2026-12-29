@@ -1,4 +1,4 @@
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { DayStrip, PeriodNav, TimeGrid } from '@ismou-workspace/ui';
 import { isSameDay } from 'date-fns';
 import { useState } from 'react';
@@ -31,7 +31,7 @@ const NIGHT_KEY = 'ismou.calendar.night';
 
 export function WeekPage() {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const { preferences, zone } = usePreferences();
   const now = useNow(zone);
   const phone = useIsPhone();

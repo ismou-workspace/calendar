@@ -1,6 +1,6 @@
 import { entityKey, usePageCommands } from '@ismou-workspace/app-react';
 import { parseQuickEvent } from '@ismou-workspace/calendar-contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale, useLocale } from '@ismou-workspace/translations/react';
 import { useNavigate } from 'react-router';
 import { CALENDAR_WEB_PARAMS, CALENDAR_WEB_PATHS } from '../../app.paths';
 import { useMessages } from '../../translations';
@@ -20,6 +20,7 @@ import { store } from '../views/use-calendar-location';
 export function useQuickEvent(data: DialogData): void {
   const t = useMessages();
   const locale = useLocale();
+  const dates = useFormatLocale();
   const navigate = useNavigate();
   const operations = useEventOperations(data.zone);
   const fail = useFailure();
@@ -49,7 +50,7 @@ export function useQuickEvent(data: DialogData): void {
                   hint: lineOfQuick(
                     prefillOfQuick(event).start as Date,
                     event.startMinutes === null,
-                    locale,
+                    dates,
                   ),
                 }
               );
@@ -73,14 +74,14 @@ export function useQuickEvent(data: DialogData): void {
               const provider = providerById(data.eventProviders, calendar.providerId);
               try {
                 const start = prefill.start as Date;
-                const words = dayTitle(start, locale);
+                const words = dayTitle(start, dates);
                 await operations.add(
                   calendar,
                   input,
                   { trash: provider?.operations.includes('trash') === true },
                   event.startMinutes === null
                     ? t.toasts.added(event.title, words)
-                    : t.toasts.addedAt(event.title, words, clock(start, locale)),
+                    : t.toasts.addedAt(event.title, words, clock(start, dates)),
                 );
               } catch (error) {
                 fail(error);

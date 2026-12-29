@@ -11,7 +11,7 @@ import {
   expandOccurrences,
 } from '@ismou-workspace/calendar-contracts';
 import { CORE_PROTOCOL_PATHS } from '@ismou-workspace/contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import {
   Badge,
   Button,
@@ -26,11 +26,8 @@ import {
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import {
   AddressBookIcon,
-  CalendarBlankIcon,
-  ClockIcon,
   DownloadSimpleIcon,
   EyeIcon,
-  GiftIcon,
   PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -81,7 +78,7 @@ function comingByCalendar(events: readonly EventEntity[], from: Date) {
 /** Every calendar, grouped by where it comes from, each with its switch and its menu. */
 export function CalendarList({ data }: { data: CalendarData }) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const { appId, account, coreUrl } = useAppSession();
   const abilities = useAbilities(data.calendarProviders, data.eventProviders);
   const operations = useCalendarOperations();
@@ -264,7 +261,6 @@ export function CalendarList({ data }: { data: CalendarData }) {
       key={`${one.type} ${entityKey(one)}`}
       name={one.data.name}
       line={line}
-      icon={one.type === AVAILABILITY_TYPE_ID ? ClockIcon : CalendarBlankIcon}
       tint={one.data.color}
       faces={[...(shares.get(entityKey(one)) ?? []), ...(busyShares.get(entityKey(one)) ?? [])]}
       {...change(one)}
@@ -278,7 +274,6 @@ export function CalendarList({ data }: { data: CalendarData }) {
       key="birthdays"
       name={t.calendars.birthdays}
       line={t.calendars.fromContacts}
-      icon={GiftIcon}
       tint={data.preferences.birthdaysColor}
       shown={data.preferences.birthdays}
       onShown={() => void save({ birthdays: !data.preferences.birthdays }).catch(fail)}

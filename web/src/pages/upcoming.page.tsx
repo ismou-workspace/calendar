@@ -1,5 +1,5 @@
 import { searchKey, searchWords } from '@ismou-workspace/calendar-contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { Button, Empty, FilterTags, GroupTitle } from '@ismou-workspace/ui';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { addDays } from 'date-fns';
@@ -34,7 +34,7 @@ const MORE_DAYS = 90;
 
 export function UpcomingPage() {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const search = (params.get(CALENDAR_WEB_PARAMS.search) ?? '').trim();

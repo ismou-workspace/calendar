@@ -1,5 +1,5 @@
 import { WEEKDAYS } from '@ismou-workspace/calendar-contracts';
-import { useLocale } from '@ismou-workspace/translations/react';
+import { useFormatLocale } from '@ismou-workspace/translations/react';
 import { DatePicker, Field, Filter, Select } from '@ismou-workspace/ui';
 import { useMessages } from '../../translations';
 import type { EventForm, FormErrors } from './event-form';
@@ -21,7 +21,7 @@ export function RepeatFields({
   onChange: (change: Partial<EventForm>) => void;
 }) {
   const t = useMessages();
-  const locale = useLocale();
+  const locale = useFormatLocale();
   return (
     <div className="grid gap-4">
       <Select
