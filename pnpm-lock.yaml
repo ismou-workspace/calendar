@@ -19,14 +19,14 @@ catalogs:
       specifier: ^1.2.0
       version: 1.2.0
     '@ismou-workspace/contacts-contracts':
-      specifier: ^1.0.0
-      version: 1.0.0
+      specifier: ^1.0.1
+      version: 1.0.1
     '@ismou-workspace/contracts':
       specifier: ^1.2.0
       version: 1.2.0
     '@ismou-workspace/mail-contracts':
-      specifier: ^1.0.0
-      version: 1.0.0
+      specifier: ^1.0.1
+      version: 1.0.1
     '@ismou-workspace/server-kit':
       specifier: ^1.2.0
       version: 1.2.0
@@ -154,13 +154,13 @@ importers:
         version: link:../contracts
       '@ismou-workspace/contacts-contracts':
         specifier: 'catalog:'
-        version: 1.0.0
+        version: 1.0.1
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
         version: 1.2.0
       '@ismou-workspace/mail-contracts':
         specifier: 'catalog:'
-        version: 1.0.0
+        version: 1.0.1
       '@ismou-workspace/server-kit':
         specifier: 'catalog:'
         version: 1.2.0(@types/node@26.6.11)
@@ -246,13 +246,13 @@ importers:
         version: link:../contracts
       '@ismou-workspace/contacts-contracts':
         specifier: 'catalog:'
-        version: 1.0.0
+        version: 1.0.1
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
         version: 1.2.0
       '@ismou-workspace/mail-contracts':
         specifier: 'catalog:'
-        version: 1.0.0
+        version: 1.0.1
       '@ismou-workspace/translations':
         specifier: 'catalog:'
         version: 1.2.0(react@19.3.1)
@@ -1146,14 +1146,14 @@ packages:
   '@ismou-workspace/app-server@1.2.0':
     resolution: {integrity: sha512-iaUl9VBaIg4it6lzuMRX1tu3awB9YdvXVxUDXds9QVXWyGBc8Mmv5B3nRQCJu5xh4e6FmjoPzz4qGT1M01KLpA==}
 
-  '@ismou-workspace/contacts-contracts@1.0.0':
-    resolution: {integrity: sha512-EOLrSxh+DA7JyguqcrKfrVCeGvk7CD8iMPZipkl7VdEnhX+ggWleVmhfqauP4amwAecOHeo9P4jj81ID4XaTeg==}
+  '@ismou-workspace/contacts-contracts@1.0.1':
+    resolution: {integrity: sha512-T+uKfoNIe/T4CWr8N6hZ0iEEq/CeGBvizoTas+WaRgqyysC+mAHE00tRo8Guq7mBytyJfhro2poXslWc5mky9Q==}
 
   '@ismou-workspace/contracts@1.2.0':
     resolution: {integrity: sha512-xfnJ/lUU0sxloGvC1WJzuLWdqZc8OwZVoNC/HOjG+f4oEwl0S2DMeq+gySVPZfHlN/4CjhjiPReyRZ91GX6QJw==}
 
-  '@ismou-workspace/mail-contracts@1.0.0':
-    resolution: {integrity: sha512-IGG9Qc8js8VbUq8pfL7qC3x1kK/m3YNeODm1Kb8JHDBd6yBXtG7JacqrHhJh8BVw45nHTfpIWRN6DnSzXlTsSA==}
+  '@ismou-workspace/mail-contracts@1.0.1':
+    resolution: {integrity: sha512-KMt1A+IeyByLe4DRhPX7d2oZsgVQ+0tR4vLeNQTLL8+/wDx8eiqsXozn4l0aGX1nmF81WX4sOaOQ12XVZwwGMg==}
 
   '@ismou-workspace/mascot@1.0.0':
     resolution: {integrity: sha512-VhPD01vbbSye3w041Wcp5U8LqnEJTzphGQW6T2Yw9iLTjSZoodlLZ8t9AFeTsHhTIKpH+w3nwozNbGuNphw3og==}
@@ -4604,7 +4604,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@ismou-workspace/contacts-contracts@1.0.0':
+  '@ismou-workspace/contacts-contracts@1.0.1':
     dependencies:
       '@ismou-workspace/contracts': 1.2.0
       ical.js: 2.2.1
@@ -4615,7 +4615,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@ismou-workspace/mail-contracts@1.0.0':
+  '@ismou-workspace/mail-contracts@1.0.1':
     dependencies:
       '@ismou-workspace/contracts': 1.2.0
       html-to-text: 10.0.1
