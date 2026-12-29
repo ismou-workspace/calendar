@@ -45,6 +45,21 @@ describe('upcoming', () => {
     expect(screen.getByRole('heading', { name: 'Past' })).toBeTruthy();
   });
 
+  it('groups what a search finds by day, under its title and with its count', async () => {
+    renderCalendarApp({
+      calendars: [family],
+      events: [
+        event({ title: 'Checkup A', start: at(1, 9), end: at(1, 10) }, { in: family }),
+        event({ title: 'Checkup B', start: at(1, 12), end: at(1, 13) }, { in: family }),
+      ],
+      path: '/upcoming?q=checkup',
+    });
+    expect(await screen.findByRole('heading', { name: 'Upcoming' })).toBeTruthy();
+    expect(screen.getByText('Tomorrow')).toBeTruthy();
+    expect(screen.getByText('2 events')).toBeTruthy();
+    expect(screen.getByText('“checkup”')).toBeTruthy();
+  });
+
   it('clears a search that found nothing', async () => {
     const { router } = renderCalendarApp({ path: '/upcoming?q=dromedary' });
     fireEvent.click(await screen.findByRole('button', { name: 'Clear search' }));

@@ -6,7 +6,7 @@ const family = calendar();
 const work = calendar({ name: 'Work', color: 'mint' });
 
 const menu = async (name: string) =>
-  fireEvent.keyDown(await screen.findByRole('button', { name: `Actions for ${name}` }), {
+  fireEvent.keyDown(await screen.findByRole('button', { name }), {
     key: 'Enter',
   });
 const items = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
@@ -19,7 +19,7 @@ describe('the calendars page', () => {
       events: [event({ start: at(2, 10), end: at(2, 11) }, { in: family })],
       path: '/calendars',
     });
-    expect(await screen.findByText('1 event to come')).toBeTruthy();
+    expect(await screen.findByText('1 event')).toBeTruthy();
     expect(screen.getByText('Your calendars')).toBeTruthy();
     expect(await screen.findByText('Shared by Camille, view only')).toBeTruthy();
     await menu('Family');
@@ -40,6 +40,28 @@ describe('the calendars page', () => {
       'Who has access',
       'Remove from my calendars',
     ]);
+  });
+
+  it('makes a calendar from the button under the list', async () => {
+    renderCalendarApp({ calendars: [family], path: '/calendars' });
+    fireEvent.click(await screen.findByRole('button', { name: 'New calendar' }));
+    expect(await screen.findByRole('heading', { name: 'New calendar' })).toBeTruthy();
+  });
+
+  it('shows the Display button, with the calendars it can hide', async () => {
+    renderCalendarApp({ calendars: [family, work], path: '/calendars' });
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Display' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitemcheckbox', { name: 'Work' })).toBeTruthy();
+  });
+
+  it('names a calendar by its name, and gives its events in the count', async () => {
+    renderCalendarApp({
+      calendars: [family],
+      events: [event({ start: at(2, 10), end: at(2, 11) }, { in: family })],
+      path: '/calendars',
+    });
+    expect(await screen.findByRole('button', { name: 'Family' })).toBeTruthy();
+    expect(screen.getByText('1 event')).toBeTruthy();
   });
 
   it('exports the whole calendar in one request, named as its file', async () => {

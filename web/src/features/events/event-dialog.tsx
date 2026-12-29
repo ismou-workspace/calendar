@@ -5,13 +5,14 @@ import {
   DatePicker,
   Dialog,
   Field,
+  Filter,
+  More,
   Notice,
   Segments,
   Select,
   Switch,
   TextArea,
 } from '@ismou-workspace/ui';
-import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { addDays, addMinutes, differenceInCalendarDays, format } from 'date-fns';
 import { useId, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -352,7 +353,10 @@ function EventFormDialog({
             onChange={(input) => change({ title: input.target.value })}
             {...(errors.title && { error: t.form.errors[errors.title] })}
           />
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+          {/* All day, each date has its line. */}
+          <div
+            className={`grid items-end gap-2 ${form.allDay ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_auto]'}`}
+          >
             <DatePicker
               label={t.form.starts}
               value={form.startDate}
@@ -392,19 +396,11 @@ function EventFormDialog({
             checked={form.allDay}
             onCheckedChange={(allDay) => change({ allDay })}
           />
-          <Select
+          <Filter
             label={t.form.calendar}
-            value={form.calendarKey}
-            options={choices.map((one) => {
-              const source = providerById(data.calendarProviders, one.providerId);
-              return {
-                value: entityKey(one),
-                label: one.data.name,
-                media: { icon: CalendarBlankIcon, tint: one.data.color },
-                ...(data.calendarProviders.length > 1 && source && { hint: source.name }),
-              };
-            })}
-            onChange={(calendarKey) => change({ calendarKey })}
+            value={[form.calendarKey]}
+            options={choices.map((one) => ({ value: entityKey(one), label: one.data.name }))}
+            onToggle={(calendarKey) => change({ calendarKey })}
           />
           {event && moving && provider && (
             <Notice small>
@@ -422,51 +418,46 @@ function EventFormDialog({
           {event && !moving && provider?.external && (
             <p className="text-grey text-small">{t.form.savedIn(provider.name)}</p>
           )}
-          <details open={more} className="grid gap-4">
-            <summary className="min-h-11 cursor-pointer content-center font-medium">
-              {t.form.more}
-            </summary>
-            <div className="grid gap-4 pt-2">
-              <Field
-                label={t.form.location}
-                value={form.location}
-                maxLength={200}
-                onChange={(input) => change({ location: input.target.value })}
+          <More label={t.form.more} open={more}>
+            <Field
+              label={t.form.location}
+              value={form.location}
+              maxLength={200}
+              onChange={(input) => change({ location: input.target.value })}
+            />
+            <GuestsField
+              guests={form.guests}
+              onChange={(guests) => change({ guests })}
+              contacts={data.contacts.contacts}
+              note={tellingNote()}
+            />
+            {!(series && effective === 'one') && (
+              <RepeatFields form={form} errors={errors} onChange={change} />
+            )}
+            {canRemind && (
+              <Select
+                label={t.form.reminder}
+                value={form.reminder}
+                options={(['default', ...REMINDERS] as const).map((value) => ({
+                  value,
+                  label:
+                    value === 'default'
+                      ? t.form.defaultReminder(defaultReminder.toLowerCase())
+                      : t.form.reminders[value],
+                }))}
+                onChange={(reminder) => change({ reminder })}
               />
-              <GuestsField
-                guests={form.guests}
-                onChange={(guests) => change({ guests })}
-                contacts={data.contacts.contacts}
-                note={tellingNote()}
-              />
-              {!(series && effective === 'one') && (
-                <RepeatFields form={form} errors={errors} onChange={change} />
-              )}
-              {canRemind && (
-                <Select
-                  label={t.form.reminder}
-                  value={form.reminder}
-                  options={(['default', ...REMINDERS] as const).map((value) => ({
-                    value,
-                    label:
-                      value === 'default'
-                        ? t.form.defaultReminder(defaultReminder.toLowerCase())
-                        : t.form.reminders[value],
-                  }))}
-                  onChange={(reminder) => change({ reminder })}
-                />
-              )}
-              <TextArea
-                label={t.form.notes}
-                maxLength={4000}
-                value={form.notes}
-                onChange={(input) => change({ notes: input.target.value })}
-              />
-              <p className="text-grey text-small">
-                {event ? t.form.eventZone(zoneName) : t.form.yourZone(zoneName)}
-              </p>
-            </div>
-          </details>
+            )}
+            <TextArea
+              label={t.form.notes}
+              maxLength={4000}
+              value={form.notes}
+              onChange={(input) => change({ notes: input.target.value })}
+            />
+            <p className="text-grey text-small">
+              {event ? t.form.eventZone(zoneName) : t.form.yourZone(zoneName)}
+            </p>
+          </More>
           {series && (
             <div className="grid gap-2">
               <span className="text-small">{t.form.applyTo}</span>

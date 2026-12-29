@@ -4,7 +4,7 @@ import type { CalendarMessages } from './en';
 export const fr: Translation<CalendarMessages> = {
   frame: {
     appName: 'Agenda',
-    placeholder: 'Chercher, ou écrire « dentiste jeudi 16 h »',
+    placeholder: 'Chercher ou demander à Artemis',
     add: (name: string) => `Ajouter « ${name} »`,
     newEvent: 'Nouvel événement',
     notFound: 'Cette page n’existe pas',
@@ -149,8 +149,7 @@ export const fr: Translation<CalendarMessages> = {
     changePermissions: 'Changer les autorisations',
     birthdays: 'Anniversaires',
     fromContacts: 'Depuis vos contacts',
-    toCome: (count: number) =>
-      count === 1 ? '1 événement à venir' : `${count} événements à venir`,
+    eventCount: (count: number) => (count === 1 ? '1 événement' : `${count} événements`),
     sharedBy: (name: string) => `Partagé par ${name}`,
     viewOnly: 'en lecture seule',
     youCanEdit: 'vous pouvez le modifier',

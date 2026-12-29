@@ -5,7 +5,7 @@
 export const en = {
   frame: {
     appName: 'Calendar',
-    placeholder: 'Search, or type “dentist Thursday 16:00”',
+    placeholder: 'Search or ask Artemis',
     newEvent: 'New event',
     add: (name: string) => `Add “${name}”`,
     notFound: 'This page doesn’t exist',
@@ -148,7 +148,7 @@ export const en = {
     changePermissions: 'Change permissions',
     birthdays: 'Birthdays',
     fromContacts: 'From your contacts',
-    toCome: (count: number) => (count === 1 ? '1 event to come' : `${count} events to come`),
+    eventCount: (count: number) => (count === 1 ? '1 event' : `${count} events`),
     sharedBy: (name: string) => `Shared by ${name}`,
     viewOnly: 'view only',
     youCanEdit: 'you can edit it',

@@ -113,7 +113,7 @@ describe('import', () => {
           ? Response.json({ batch: 'b1', added: 12, updated: 0, skipped: 1, simplified: 2 })
           : undefined,
     });
-    fireEvent.keyDown(await screen.findByRole('button', { name: 'Actions for Family' }), {
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Family' }), {
       key: 'Enter',
     });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Import' }));

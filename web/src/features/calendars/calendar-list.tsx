@@ -20,6 +20,7 @@ import {
   List,
   type MenuItem,
   Row,
+  Surface,
   useFilePicker,
 } from '@ismou-workspace/ui';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
@@ -32,6 +33,7 @@ import {
   GiftIcon,
   PaletteIcon,
   PencilSimpleIcon,
+  PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
@@ -39,7 +41,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import { addDays } from 'date-fns';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useMessages } from '../../translations';
 import { useOpenOccurrence } from '../events/use-open-event';
 import type { CalendarEntity, EventEntity } from '../model/entities';
@@ -50,6 +52,7 @@ import { referenceKey, referenceOf } from '../model/use-calendars';
 import { useFailure } from '../model/use-failure';
 import { useSavePreferences } from '../model/use-preferences';
 import { useToggleShown } from '../model/use-toggle-shown';
+import { useCalendarDialogs } from '../shell/calendar-dialogs';
 import { dayTitle } from '../views/calendar-range';
 import { CalendarDialog, type CalendarDialogTarget } from './calendar-dialog';
 import { CalendarRow } from './calendar-row';
@@ -116,6 +119,7 @@ export function CalendarList({ data }: { data: CalendarData }) {
     return event.access.via?.type === EVENT_TYPE_ID && !(key && data.byKey.has(key));
   });
   const owners = useDirectoryAccounts([...received, ...orphans].map((one) => one.ownerId));
+  const dialogs = useCalendarDialogs();
   const ownerName = (id: string) => owners.get(id)?.name ?? t.detail.someone;
 
   const change = (one: Listed) => ({
@@ -247,7 +251,7 @@ export function CalendarList({ data }: { data: CalendarData }) {
   };
 
   const lineOfOwn = (calendar: CalendarEntity) =>
-    t.calendars.toCome(coming.get(entityKey(calendar))?.size ?? 0);
+    t.calendars.eventCount(coming.get(entityKey(calendar))?.size ?? 0);
   const lineOfReceived = (one: Listed) => {
     const shared = t.calendars.sharedBy(ownerName(one.ownerId));
     if (one.type === AVAILABILITY_TYPE_ID) return `${shared}, ${t.calendars.busyTimesOnly}`;
@@ -311,14 +315,14 @@ export function CalendarList({ data }: { data: CalendarData }) {
   const elsewhereExists = data.calendars.some((one) => one.providerId !== appId);
 
   return (
-    <div>
+    <div className="max-w-[560px]">
       {(home.length > 0 || birthdays) && (
         <>
           <GroupTitle>{elsewhereExists ? t.calendars.onServer : t.calendars.yours}</GroupTitle>
-          <List>
+          <Card>
             {home.map((one) => row(one, lineOfOwn(one)))}
             {birthdays}
-          </List>
+          </Card>
         </>
       )}
       {elsewhere.map((id) => {
@@ -331,16 +335,16 @@ export function CalendarList({ data }: { data: CalendarData }) {
                 <Badge className="ml-3">{t.calendars.readOnly}</Badge>
               )}
             </GroupTitle>
-            <List>
+            <Card>
               {own.filter((one) => one.providerId === id).map((one) => row(one, lineOfOwn(one)))}
-            </List>
+            </Card>
           </div>
         );
       })}
       {received.length > 0 && (
         <>
           <GroupTitle>{t.calendars.shared}</GroupTitle>
-          <List>{received.map((one) => row(one, lineOfReceived(one)))}</List>
+          <Card>{received.map((one) => row(one, lineOfReceived(one)))}</Card>
         </>
       )}
       {orphans.length > 0 && (
@@ -371,6 +375,10 @@ export function CalendarList({ data }: { data: CalendarData }) {
           </List>
         </>
       )}
+      <Button variant="white" className="mt-4" onClick={() => dialogs.newCalendar()}>
+        <PlusIcon weight="bold" aria-hidden />
+        {t.calendars.newTitle}
+      </Button>
       {picker.input}
       {editing && <CalendarDialog target={editing} onClose={() => setEditing(undefined)} />}
       {sharing && (
@@ -418,6 +426,15 @@ export function CalendarList({ data }: { data: CalendarData }) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** A white card of rows, as the settings groups are. */
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <Surface elevation="rest" padding="rows">
+      <List>{children}</List>
+    </Surface>
   );
 }
 

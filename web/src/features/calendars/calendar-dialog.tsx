@@ -119,11 +119,14 @@ export function CalendarDialog({
             {...(error && { error })}
           />
         )}
-        <Swatches
-          value={color}
-          onChange={(swatch) => setColor(swatch as CalendarColor)}
-          label={t.calendars.colour}
-        />
+        <div className="grid gap-2">
+          <span className="font-medium">{t.calendars.colour}</span>
+          <Swatches
+            value={color}
+            onChange={(swatch) => setColor(swatch as CalendarColor)}
+            label={t.calendars.colour}
+          />
+        </div>
         {target.kind === 'new' && takers.length > 1 && destination && (
           <Select
             label={t.calendars.saveTo}

@@ -38,11 +38,13 @@ export function WeekPage() {
   const { date, days: count, go } = useCalendarLocation(now);
   const [night, setNight] = useState(() => readStored(NIGHT_KEY) === 'true');
 
+  // The week band: over one day on a phone, and on the wide view's single day.
+  const strip = daysOf(weekOf(date, preferences.weekStart));
   // A phone shows one day, under the strip of its week.
-  const shown = phone
-    ? daysOf(weekOf(date, preferences.weekStart))
-    : weekDays(date, count, preferences.weekStart);
-  const range = { from: shown[0] as Date, to: stepDate('day', shown.at(-1) as Date, 1) };
+  const shown = phone ? strip : weekDays(date, count, preferences.weekStart);
+  // The dots of the week band need the whole week, not only the day shown.
+  const span = phone || count === 1 ? strip : shown;
+  const range = { from: span[0] as Date, to: stepDate('day', span.at(-1) as Date, 1) };
   const data = useCalendarData(range);
   const abilities = useAbilities(data.calendarProviders, data.eventProviders);
   const operations = useEventOperations(data.zone);
@@ -64,7 +66,9 @@ export function WeekPage() {
     menu,
   });
   const shownToday = visible.some((day) => isSameDay(day, now));
-  const firstEvent = data.occurrences.find((one) => !one.allDay);
+  const firstEvent = data.occurrences.find(
+    (one) => !one.allDay && visible.some((day) => isSameDay(one.start, day)),
+  );
   const openAt = shownToday
     ? Math.max(hours.from, now.getHours() - 1)
     : Math.max(hours.from, firstEvent?.start.getHours() ?? hours.from);
@@ -100,9 +104,9 @@ export function WeekPage() {
           {...(!shownToday && { onToday: today })}
         />
         <PageBody data={data}>
-          {phone && (
+          {(phone || count === 1) && (
             <DayStrip
-              days={shown}
+              days={strip}
               selected={date}
               onSelect={(day) => go({ date: day })}
               busy={(day) =>

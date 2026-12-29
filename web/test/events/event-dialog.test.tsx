@@ -91,8 +91,7 @@ describe('Edit event', () => {
     });
     fireEvent.click((await dialog('Dentist')).getByRole('button', { name: 'Edit' }));
     const form = await dialog('Edit event');
-    fireEvent.keyDown(form.getByRole('button', { name: /Calendar/ }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Work/ }));
+    fireEvent.click(form.getByRole('button', { name: 'Work' }));
     expect(await form.findByText(/Google/, { selector: 'p, div' })).toBeTruthy();
   });
 });

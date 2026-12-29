@@ -1,6 +1,6 @@
 import type { Account, Tint } from '@ismou-workspace/contracts';
-import { AvatarStack, IconButton, Menu, type MenuItem, Row, Switch } from '@ismou-workspace/ui';
-import { DotsThreeIcon, type Icon } from '@phosphor-icons/react';
+import { AvatarStack, Menu, type MenuItem, Row, Switch } from '@ismou-workspace/ui';
+import type { Icon } from '@phosphor-icons/react';
 import { useMessages } from '../../translations';
 
 export interface CalendarRowProps {
@@ -29,7 +29,19 @@ export function CalendarRow({
   return (
     <Row
       media={{ icon, tint }}
-      title={name}
+      label={name}
+      // The name opens the calendar's menu: there is no button of three dots.
+      title={
+        <Menu
+          align="start"
+          items={menu}
+          trigger={
+            <button type="button" className="text-left">
+              {name}
+            </button>
+          }
+        />
+      }
       detail={line}
       actions={
         <>
@@ -45,13 +57,6 @@ export function CalendarRow({
             label={<span className="sr-only">{t.calendars.show(name)}</span>}
             checked={shown}
             onCheckedChange={onShown}
-          />
-          <Menu
-            align="end"
-            items={menu}
-            trigger={
-              <IconButton icon={DotsThreeIcon} weight="bold" label={t.calendars.actions(name)} />
-            }
           />
         </>
       }

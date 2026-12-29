@@ -1,6 +1,7 @@
 import { searchKey, searchWords } from '@ismou-workspace/calendar-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import { Button, Empty, FilterTags, GroupTitle } from '@ismou-workspace/ui';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { addDays } from 'date-fns';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -16,7 +17,14 @@ import { CalendarSkeleton, LoadFailed, PageBody } from '../features/shell/page-s
 import { PlacesPage } from '../features/shell/places-page';
 import { dayKey, parseDay, toWall } from '../features/time/zone';
 import { OccurrenceList } from '../features/upcoming/occurrence-list';
-import { byDay, found, isToday, isTomorrow } from '../features/upcoming/upcoming-groups';
+import {
+  byDay,
+  type DayGroup,
+  found,
+  groupByDay,
+  isToday,
+  isTomorrow,
+} from '../features/upcoming/upcoming-groups';
 import { dayTitle } from '../features/views/calendar-range';
 import { useMessages } from '../translations';
 
@@ -79,56 +87,51 @@ export function UpcomingPage() {
       );
     }
     return (
-      <div>
+      <div className="max-w-[560px]">
         {upcoming.length > 0 && (
           <>
-            <GroupTitle>{t.places.upcoming}</GroupTitle>
-            <OccurrenceList data={data} occurrences={upcoming} />
+            <h2 className="text-title">{t.places.upcoming}</h2>
+            {groupByDay(upcoming).map(dayRows)}
           </>
         )}
         {past.length > 0 && (
           <>
-            <GroupTitle>{t.search.past}</GroupTitle>
-            <OccurrenceList data={data} occurrences={past} />
+            <h2 className="mt-7 text-title">{t.search.past}</h2>
+            {groupByDay(past).map(dayRows)}
           </>
         )}
       </div>
     );
   };
 
+  /** A day's title, its count and its rows: the same for what comes and for a search. */
+  const dayRows = ({ day, occurrences }: DayGroup) => (
+    <div key={day.getTime()}>
+      <GroupTitle>
+        {isToday(day, today)
+          ? t.keys.today
+          : isTomorrow(day, today)
+            ? t.upcoming.tomorrow
+            : dayTitle(day, locale, now)}
+        {occurrences.length > 1 && (
+          <span className="ml-3 text-grey text-small">{t.upcoming.count(occurrences.length)}</span>
+        )}
+      </GroupTitle>
+      <OccurrenceList data={data} occurrences={occurrences} />
+    </div>
+  );
+
   const coming = () => {
     if (data.loading) return <CalendarSkeleton />;
     const groups = byDay(data.occurrences, today);
     return (
-      <div className="grid gap-4">
+      <div className="max-w-[560px]">
         {groups.length === 0 ? (
           <Empty title={t.upcoming.emptyTitle}>{t.upcoming.emptyText}</Empty>
         ) : (
-          <div>
-            {groups.map(({ day, occurrences }) => (
-              <div key={day.getTime()}>
-                <GroupTitle>
-                  {isToday(day, today)
-                    ? t.keys.today
-                    : isTomorrow(day, today)
-                      ? t.upcoming.tomorrow
-                      : dayTitle(day, locale, now)}
-                  {occurrences.length > 1 && (
-                    <span className="ml-3 text-grey text-small">
-                      {t.upcoming.count(occurrences.length)}
-                    </span>
-                  )}
-                </GroupTitle>
-                <OccurrenceList data={data} occurrences={occurrences} />
-              </div>
-            ))}
-          </div>
+          <div>{groups.map(dayRows)}</div>
         )}
-        <Button
-          variant="white"
-          className="justify-self-center"
-          onClick={() => setExtra(extra + MORE_DAYS)}
-        >
+        <Button variant="white" className="mt-7" onClick={() => setExtra(extra + MORE_DAYS)}>
           {t.upcoming.more}
         </Button>
       </div>
@@ -138,7 +141,10 @@ export function UpcomingPage() {
   return (
     <PlacesPage place="upcoming" display={display.items} hiding={display.hiding}>
       {search && (
-        <FilterTags tags={[{ id: 'q', label: search, onRemove: clear }]} className="mb-4" />
+        <FilterTags
+          tags={[{ id: 'q', label: `“${search}”`, icon: MagnifyingGlassIcon, onRemove: clear }]}
+          className="mb-4"
+        />
       )}
       <PageBody data={data} searching={search !== ''}>
         {search ? results() : coming()}

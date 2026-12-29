@@ -19,6 +19,13 @@ const drag = (target: Element, fromY: number, toY: number) => {
 describe('the week', () => {
   const family = calendar();
 
+  it('keeps the week band over a single day, wide as well as on a phone', async () => {
+    renderCalendarApp({ calendars: [family], path: '/week?days=1' });
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-tint="coral"] > button')).toHaveLength(7),
+    );
+  });
+
   it('draws the events of the week, hidden calendars apart', async () => {
     const other = calendar({ name: 'Work', color: 'mint' });
     renderCalendarApp({

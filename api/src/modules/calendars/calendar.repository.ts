@@ -33,13 +33,13 @@ export function createCalendarRepository(database: CalendarDatabase) {
         .get();
     },
 
-    /** Out of the trash, by name. */
+    /** Out of the trash, in the order they were made. */
     listOwned(ownerId: string): StoredCalendar[] {
       return database
         .select()
         .from(calendars)
         .where(and(eq(calendars.ownerId, ownerId), isNull(calendars.deletedAt)))
-        .orderBy(asc(calendars.name), asc(calendars.createdAt))
+        .orderBy(asc(calendars.createdAt))
         .all();
     },
 

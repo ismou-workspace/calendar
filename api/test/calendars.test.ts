@@ -32,6 +32,14 @@ describe('calendars', () => {
     expect(read.status).toBe(410);
   });
 
+  it('are listed in the order they were made, not by name', async () => {
+    const test = createCalendarTest();
+    const family = await test.createCalendar(ada, { name: 'Family', color: 'coral' });
+    const garden = await test.createCalendar(ada, { name: 'Allotment', color: 'mint' });
+
+    expect((await test.calendars(ada)).map((one) => one.id)).toEqual([family.id, garden.id]);
+  });
+
   it('are renamed and deleted with their events', async () => {
     const test = createCalendarTest();
     const work = await test.createCalendar(ada, { name: 'Work', color: 'blue' });
