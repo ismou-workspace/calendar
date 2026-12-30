@@ -8,7 +8,7 @@ catalog:
   "@ismou-workspace/app-server": ^1.2.0
   "@ismou-workspace/contacts-contracts": ^1.0.1
   "@ismou-workspace/contracts": ^1.2.0
-  "@ismou-workspace/mail-contracts": ^1.0.1
+  "@ismou-workspace/mail-contracts": ^1.0.2
   "@ismou-workspace/server-kit": ^1.2.0
   "@ismou-workspace/translations": ^1.2.0
   "@ismou-workspace/tsconfig": ^1.2.0
